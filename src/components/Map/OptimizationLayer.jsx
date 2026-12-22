@@ -3,6 +3,7 @@ import * as turf from '@turf/turf';
 import { optimizeLocation } from '../../utils/rfService';
 import { useRF } from '../../context/RFContext';
 import { useMapLibre, useMapEvent, useMapGeoJSON, MapMarker } from './MapContext';
+import { isRegistryFeatureAtPoint } from './layers/RegistryLayerManager';
 import OptimizationResultsPanel from './OptimizationResultsPanel';
 import ProfileModal from './ProfileModal';
 
@@ -136,6 +137,7 @@ const OptimizationLayer = ({ active, onStateUpdate, weights }) => {
     'click',
     (e) => {
       if (!active || loading || locked || ghostNodes.length > 0) return;
+      if (e.defaultPrevented || isRegistryFeatureAtPoint(map, e.point)) return;
       const pt = { lat: e.lngLat.lat, lng: e.lngLat.lng };
 
       if (!center) {

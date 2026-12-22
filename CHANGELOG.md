@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Unraid templates** for both containers, with a setup guide (`unraid/`).
 - **Public node overlay (backend).** `GET /nodes/registry` returns public MeshCore and Meshtastic (meshmap.net) nodes for the map area, with position uncertainty and last-heard time. Off unless `NODE_REGISTRIES` is set, since it is the only feature that contacts the internet. Defaults to infrastructure nodes heard in the last 30 days. See [Documentation/node-registry.md](./Documentation/node-registry.md).
+- **Public node overlay (UI).** Adds a map toolbar toggle (shown only for enabled registry sources) with source/type/age filters, debounced & padded viewport reloading under the 30 req/min limit, per-node position uncertainty circles, last-heard timestamps, on-map source attribution, plain-text rendering of stranger-authored names, and "Use as Node A/B" link placement that prompts for antenna height AGL.
 
 ## [2.0.0] - 2026-12-21
 

@@ -27,15 +27,15 @@ const GuidanceOverlays = ({
 
   let activeGuide = null;
   if (toolMode === 'link' && nodes.length < 2) {
+    const needsNodeA = nodes.length === 0 || nodes[0]?.slot === 'B';
     activeGuide = {
       key: 'link',
       isOpen: linkHelp,
       toggle: setLinkHelp,
-      dotClass: 'bg-good',
-      prompt:
-        nodes.length === 0
-          ? 'Click the map to place Transmitter (Node A)'
-          : 'Click the map to place Receiver (Node B)',
+      dotClass: needsNodeA ? 'bg-good' : 'bg-bad',
+      prompt: needsNodeA
+        ? 'Click the map to place Transmitter (Node A)'
+        : 'Click the map to place Receiver (Node B)',
     };
   } else if (
     toolMode === 'optimize' &&

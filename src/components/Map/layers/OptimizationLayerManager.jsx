@@ -9,6 +9,7 @@ import {
   useMapImageOverlay,
   useMapLibre,
 } from '../MapContext';
+import { isRegistryFeatureAtPoint } from './RegistryLayerManager';
 
 function subdivideSegment(lonA, latA, lonB, latB, steps = 32) {
   const totalKm = turf.distance([lonA, latA], [lonB, latB], { units: 'kilometers' });
@@ -63,13 +64,14 @@ const OptimizationLayerManager = ({
   compositeOverlay,
   units,
 }) => {
-  const { overlayOpacity } = useMapLibre();
+  const { map, overlayOpacity } = useMapLibre();
 
   // Multi-Site click handler: adds a candidate node directly on map click
   useMapEvent(
     'click',
     (e) => {
       if (!active || siteAnalysisMode !== 'manual') return;
+      if (e.defaultPrevented || isRegistryFeatureAtPoint(map, e.point)) return;
       const loc = { lat: e.lngLat.lat, lng: e.lngLat.lng };
       setLastClickedLocation(loc);
       const currentNodes = useSimulationStore.getState().nodes;

@@ -49,6 +49,7 @@ const MapToolbar = ({
   onClearViewshed,
   hasRFCoverage = false,
   onClearRFCoverage,
+  registryControl = null,
 }) => {
   const { sidebarIsOpen, setSidebarIsOpen, isMobile } = useUI();
   const { editMode } = useHardware();
@@ -219,6 +220,9 @@ const MapToolbar = ({
             </button>
           )}
         </form>
+
+        {/* Public Node Registry Overlay Toggle (only rendered when sources are enabled) */}
+        {registryControl}
 
         {/* Link Tool Contextual Actions */}
         {hasLinkNodes && (

@@ -17,7 +17,8 @@ import { useWasmITM } from '../../hooks/useWasmITM';
 import * as turf from '@turf/turf';
 import LinkPolyline from './UI/LinkPolyline';
 import { getLinkStyle } from '../../utils/linkStyleHelpers';
-import { MapMarker, useMapEvent } from './MapContext';
+import { MapMarker, useMapEvent, useMapLibre } from './MapContext';
+import { isRegistryFeatureAtPoint } from './layers/RegistryLayerManager';
 
 const buildNodeMarkerHtml = (type, isEditing) => {
   const isTx = type === 'tx';
@@ -63,6 +64,7 @@ const LinkLayer = ({
     variability,
   } = useRF();
 
+  const { map } = useMapLibre();
   const configRef = useRef({ nodeConfigs, freq, kFactor, clutterHeight });
   const [dragPositions, setDragPositions] = useState(null);
 
@@ -200,6 +202,7 @@ const LinkLayer = ({
     'click',
     (e) => {
       if (!active || locked) return;
+      if (e.defaultPrevented || isRegistryFeatureAtPoint(map, e.point)) return;
       if (onManualClick) {
         onManualClick(e);
         return;
@@ -240,17 +243,19 @@ const LinkLayer = ({
       <>
         {nodes.map((pos, idx) => {
           if (pos.isBatch) return null;
-          const isEditing = (idx === 0 && editMode === 'A') || (idx === 1 && editMode === 'B');
+          const isRx = pos.slot === 'B' || idx === 1;
+          const slot = isRx ? 'B' : 'A';
+          const isEditing = editMode === slot;
           return (
             <MapMarker
               key={idx}
               lat={pos.lat}
               lng={pos.lng}
-              html={buildNodeMarkerHtml(idx === 0 ? 'tx' : 'rx', isEditing)}
+              html={buildNodeMarkerHtml(isRx ? 'rx' : 'tx', isEditing)}
               draggable={!pos.locked && active && !locked}
-              onClick={() => setEditMode(idx === 0 ? 'A' : 'B')}
+              onClick={() => setEditMode(slot)}
               onDragEnd={(nextPos) => handleDragEnd(idx, nextPos)}
-              popupHtml={`<div><strong>${idx === 0 ? 'TX (Node A)' : 'RX (Node B)'}</strong></div><div style="font-size:11px;opacity:.7;margin-top:2px">${isEditing ? 'Editing in Radio dock' : 'Click to edit'}</div>`}
+              popupHtml={`<div><strong>${isRx ? 'RX (Node B)' : 'TX (Node A)'}</strong></div><div style="font-size:11px;opacity:.7;margin-top:2px">${isEditing ? 'Editing in Radio dock' : 'Click to edit'}</div>`}
             />
           );
         })}

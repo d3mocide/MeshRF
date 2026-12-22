@@ -1,4 +1,5 @@
-import { useMapEvent } from '../MapContext';
+import { useMapEvent, useMapLibre } from '../MapContext';
+import { isRegistryFeatureAtPoint } from '../layers/RegistryLayerManager';
 import { GROUND_TYPES, toVariabilityParams } from '../../../context/EnvironmentContext';
 
 export const useMapEventHandlers = ({
@@ -7,10 +8,13 @@ export const useMapEventHandlers = ({
   rfCoverage: { runAnalysis: runRF, setObserver: setRfObserver, maxDist: rfMaxDist },
   rfContext,
 }) => {
+  const { map } = useMapLibre();
+
   useMapEvent(
     'click',
     (e) => {
       if (toolMode !== 'viewshed' && toolMode !== 'rf_coverage') return;
+      if (e.defaultPrevented || isRegistryFeatureAtPoint(map, e.point)) return;
       const { lat, lng } = e.lngLat;
 
       const h = rfContext.getAntennaHeightMeters
