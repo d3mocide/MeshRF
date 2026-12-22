@@ -152,14 +152,14 @@ Everything is pinned. Don't add a dependency when a few lines of code will do.
 ## Known debt (don't make it worse)
 
 - `react-hooks/set-state-in-effect` and `react-hooks/refs` are downgraded to
-  warnings (7 existing hits in the RF coverage / viewshed hooks). Don't add
+  warnings (3 existing hits in the viewshed and optimization layers). Don't add
   new ones. Fixing the existing ones is a welcome, separate change.
 - Open items from `Documentation/rf-simulator-audit.md` (BUG-1 to BUG-4,
   FEAT-1 to FEAT-3) are still unfixed.
 - The frontend fills tiles that failed to load (now including 404 for
   tiles outside the elevation data) with 0 m in `src/utils/tileStitcher.js`,
-  so RF Coverage near the data edge assumes sea level there. It should mark
-  them unknown instead.
+  so the browser viewshed tool near the data edge assumes sea level there.
+  It should mark them unknown instead.
 
 ## Procedures
 

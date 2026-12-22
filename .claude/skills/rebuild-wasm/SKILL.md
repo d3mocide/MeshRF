@@ -5,7 +5,8 @@ description: Change, rebuild and verify the C++/WASM propagation engine (libmesh
 
 # Rebuild the WASM engine
 
-The browser's ITM, RF coverage and viewshed all come from `public/meshrf.wasm`.
+The browser's ITM (Link Analysis, batch reports) and the viewshed tool come from
+`public/meshrf.wasm`. RF Coverage runs server-side and does not use it.
 The build is pinned and reproducible: unchanged source gives a byte-identical
 binary.
 
