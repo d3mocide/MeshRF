@@ -25,5 +25,5 @@ arm64 images to `ghcr.io/d3mocide/meshrf*`.
    tag on `main`: `git tag vX.Y.Z && git push origin vX.Y.Z`. Confirm with
    the user before pushing the tag, because it publishes images.
 7. `gh release create vX.Y.Z --title "MeshRF vX.Y.Z - <focus>" --notes-file RELEASE_NOTES.md`
-8. Check the Docker workflow run and confirm the new tags exist for all three
-   images.
+8. Check the Docker workflow run and confirm the new tags exist for both
+   images (`meshrf`, `meshrf-rf-engine`).

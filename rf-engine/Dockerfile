@@ -24,10 +24,8 @@ RUN pip install --require-hashes --only-binary=:all: -r requirements.txt
 
 COPY . .
 
-# /app/cache holds the elevation tile cache. Created here and owned by the
-# runtime user so a fresh named volume mounted on it inherits that ownership.
-RUN useradd --system --uid 10001 --no-create-home meshrf && \
-    mkdir -p /app/cache/tiles && chown -R meshrf /app/cache
+# Runs unprivileged; elevation data is mounted read-only at /data.
+RUN useradd --system --uid 10001 --no-create-home meshrf
 USER meshrf
 
 EXPOSE 5001

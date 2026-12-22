@@ -2,9 +2,6 @@
 node_modules
 dist
 data
-redis_data
-cache
-opentopodata/data
 rf-engine/__pycache__
 **/*.pyc
 **/*.pyo
@@ -15,7 +12,6 @@ rf-engine/__pycache__
 site
 rf-engine
 libmeshrf/build_wasm
-opentopodata
 Documentation
 *.md
 .claude

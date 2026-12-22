@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from dependencies import job_manager, limiter
+from dependencies import job_manager, limiter, tile_manager
 from errors import ElevationUnavailable
 from routers import analysis, elevation, tasks, optimization
 
@@ -43,4 +43,7 @@ app.include_router(optimization.router)
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok"}
+    # Liveness stays 200 so the UI can show a useful error; "degraded" means
+    # no elevation files are loaded and every terrain request will fail.
+    elevation = tile_manager.status()
+    return {"status": "ok" if elevation["files"] else "degraded", "elevation": elevation}

@@ -2,7 +2,7 @@
 
 A professional-grade RF propagation and link analysis tool designed for LoRa Mesh networks (Meshtastic, Reticulum, Sidewinder). Built with **React**, **Leaflet**, and a high-fidelity physics core combining a **Python Geodetic Engine** with **High-Performance WASM Modules**.
 
-meshRF is designed for **mission-critical availability**. It operates with **zero external API dependencies** for elevation data, serving high-resolution terrain data directly from self-hosted containers. Map tiles are still fetched from external providers (CARTO and Esri); full offline basemap support is on the roadmap.
+meshRF is designed for **mission-critical availability**. It operates with **zero external API dependencies** for elevation data, reading high-resolution terrain files you host yourself. Map tiles are still fetched from external providers (CARTO and Esri); full offline basemap support is on the roadmap.
 
 ![Link Analysis Demo](./public/meshrf-preview-1.7.3.png)
 
@@ -112,8 +112,8 @@ meshRF is fully containerized and easy to deploy:
    - RF Engine API: `http://localhost:5001/docs` (Swagger UI)
 
 3. **Elevation Data**:
-   Put your elevation files (GeoTIFF/HGT) in `./data/opentopodata/<dataset>/` (for example `./data/opentopodata/ned10m/`). The RF Engine reads them directly at full resolution (10 m for NED). If that folder is empty it falls back to the bundled OpenTopoData service, which is much coarser (one sample every ~460 m), and logs a warning.
-   👉 **[See Setup Guide](./OPENTOPO_GUIDE.md)** for data download instructions.
+   Put your elevation files (GeoTIFF/HGT) in `./data/<dataset>/` (for example `./data/ned10m/`). Upgrading from 1.x? `./data/opentopodata/<dataset>/` still works. The RF Engine reads them directly at full resolution (10 m for NED).
+   👉 **[See the Elevation Guide](./ELEVATION_GUIDE.md)** for where to download them.
 
 4. **Map Basemaps**:
    CARTO now requires an API key for its basemap tiles. See
@@ -137,9 +137,8 @@ cp .env.example .env
 | `MAP_ZOOM`          | Initial zoom level (0-20)                                                                     | `13`                 |
 | `DEFAULT_MAP_STYLE` | Initial map theme (`dark`, `dark_green`, `light`, `topo`, `topo_dark`, `satellite`)           | `dark_green`         |
 | `DEFAULT_UNITS`     | Measurement system (`imperial` or `metric`)                                                   | `imperial`           |
-| `ELEVATION_DATASET` | Terrain dataset: the folder under `data/opentopodata/` the RF Engine reads                    | `ned10m`             |
+| `ELEVATION_DATASET` | Terrain dataset: the folder under `data/` the RF Engine reads                                 | `ned10m`             |
 | `DEM_DIR`           | Override the folder the RF Engine reads elevation files from                                  | `/data/<ELEVATION_DATASET>` |
-| `ELEVATION_API_URL` | OpenTopoData endpoint, used only when there are no elevation files in `DEM_DIR`               | `http://opentopodata:5000` |
 | `JOB_WORKERS`       | Background processes for Multi-Site scans (about one per spare CPU core)                      | `2`                  |
 | `RF_ENGINE_URL`     | Where the frontend's Nginx reaches the RF Engine. Change only if the container name differs.  | `http://rf-engine:5001` |
 | `ALLOWED_HOSTS`     | Dev server only: hostnames the Vite dev server accepts, or `true` for any                     | _(unset)_            |
@@ -194,9 +193,8 @@ visible on the map. meshRF displays it by default — please leave it in place.
 - **Frontend**: React + Leaflet + Vite.
 - **Physics Core (WASM)**: High-speed, high-fidelity ITM implementation running directly in the browser for real-time coverage maps and link analysis.
 - **RF Engine (Python)**: FastAPI service providing the backend propagation models (Bullington, Hata) and long-running Multi-Site scans, which run in a process pool inside the same container. It reads the elevation GeoTIFFs directly (mounted read-only at `/data`), at their native resolution, and refuses (HTTP 422) rather than guessing when a location has no elevation data.
-- **OpenTopoData**: Self-hosted elevation API over the same files. Kept as a fallback for setups where rf-engine can't see the files.
 
-Three containers in total: `app` (Nginx + UI), `rf-engine` and `opentopodata`. The app container starts and serves the UI even when the engine is not up yet; API calls return 502 until it is.
+Two containers: `app` (Nginx + UI) and `rf-engine`. The app container starts and serves the UI even when the engine is not up yet; API calls return 502 until it is.
 
 ## 📄 License
 

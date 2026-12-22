@@ -5,9 +5,6 @@ fastapi
 uvicorn
 numpy
 scipy
-requests
-msgpack
-mercantile
 Pillow
 rasterio
 sse-starlette

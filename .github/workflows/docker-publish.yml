@@ -26,7 +26,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          submodules: recursive
 
       - name: Detect changed paths
         id: set-matrix
@@ -81,16 +80,15 @@ jobs:
           if [ "$FORCE_BUILD" = true ]; then
             add_to_matrix "." "" "Dockerfile" "core"
             add_to_matrix "./rf-engine" "-rf-engine" "./rf-engine/Dockerfile" "rf-engine"
-            add_to_matrix "opentopodata" "-opentopodata" "opentopodata/docker/Dockerfile" "opentopodata"
           else
             echo "Checking for changes relative to: $BASE_REF"
             
-            # Core/root image changes: anything outside rf-engine/ and
-            # opentopodata/ except docs. (The previous extension allow-list
+            # Core/root image changes: anything outside rf-engine/ except
+            # docs. (The previous extension allow-list
             # missed .jsx, .css, .wasm, nginx.conf and docker-entrypoint.sh,
             # so UI-only changes never republished the app image.)
             if git diff --name-only "$BASE_REF" HEAD \
-                | grep -Ev '^(rf-engine/|opentopodata$|opentopodata/|Documentation/|\.github/ISSUE_TEMPLATE/)' \
+                | grep -Ev '^(rf-engine/|Documentation/|\.github/ISSUE_TEMPLATE/)' \
                 | grep -Ev '\.md$' | grep -q .; then
               add_to_matrix "." "" "Dockerfile" "core"
             fi
@@ -98,11 +96,6 @@ jobs:
             # rf-engine changes
             if git diff --name-only "$BASE_REF" HEAD | grep -q "^rf-engine/"; then
               add_to_matrix "./rf-engine" "-rf-engine" "./rf-engine/Dockerfile" "rf-engine"
-            fi
-
-            # opentopodata changes
-            if git diff --name-only "$BASE_REF" HEAD | grep -E -q "^opentopodata(/|$)"; then
-              add_to_matrix "opentopodata" "-opentopodata" "opentopodata/docker/Dockerfile" "opentopodata"
             fi
           fi
 
@@ -130,13 +123,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          submodules: recursive
-
-      - name: Verify Submodules
-        run: |
-          git submodule update --init --recursive
-          ls -R opentopodata
 
       - name: Lowercase Image Name
         run: |
