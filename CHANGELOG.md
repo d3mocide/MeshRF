@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-21
+
 meshRF 2.0: two containers instead of five, and terrain at the full resolution of your data.
 
 ### Upgrading from 1.x
@@ -57,7 +59,7 @@ You can delete `./redis_data`, the `rf_cache` volume and `data/opentopodata/conf
 
 - **MeshRF 2.0 Cartographic Studio UI & MapLibre GL JS 3D Map**: Replaced Leaflet + deck.gl with MapLibre GL JS (`maplibre-gl`) and Tailwind CSS v4. Added floating detached island panels (`GIS Dark` default + `GIS Light` toggle), an always-visible `Global / Node A · TX / Node B · RX` scope bar with live ERP readout, a unified top tool dock with offline coordinate + place search (`1–4` hotkeys), interactive hover-scrubbed terrain profiles synced with a map marker, collapsible mobile bottom sheets, and smooth bilinear RGBA canvas rendering for RF Coverage, Viewshed, and Site Analysis heatmaps.
 - **rf-engine**: Python 3.13 (Debian trixie). Dependencies are locked with hashes via `uv` (`requirements.in` → `requirements.txt`). Unused system packages (SPLAT!, system GDAL, compilers, BLAS) were dropped (rasterio brings its own GDAL), and the container runs as a non-root user. Path-loss and link-analysis output is bit-identical to the previous image across 14,833 test values.
-- **Frontend**: Vite 8 (Rolldown), Vitest 5, deck.gl 9.4, lucide-react 1, react-chartjs-2 6 and other current releases, all pinned to exact versions. Node ≥ 22.12 (`.nvmrc`: 24). ESLint stays on 9.x until `eslint-plugin-react` supports 10.
+- **Frontend**: Vite 8 (Rolldown), Vitest 5, MapLibre GL JS 6, Tailwind CSS 4, lucide-react 1, react-chartjs-2 6 and other current releases, all pinned to exact versions. Node ≥ 22.12 (`.nvmrc`: 24). ESLint stays on 9.x until `eslint-plugin-react` supports 10.
 - **WASM build** pinned to Emscripten 7.0.5 and made reproducible (`scripts/build-wasm.sh`). The rebuilt engine is bit-identical in output to the previous binary across 123,264 ITM / coverage / viewshed values.
 - Dependabot covers npm, pip, Docker base images and GitHub Actions: monthly, grouped, with a 7-day cooldown.
 

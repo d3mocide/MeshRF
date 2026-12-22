@@ -28,7 +28,7 @@ services:
       # Elevation dataset: rf-engine reads the GeoTIFF/HGT files in
       # ./data/<ELEVATION_DATASET>/ at full resolution (1.x installs with
       # ./data/opentopodata/<ELEVATION_DATASET>/ keep working).
-      # ned10m (US, 10 m) or srtm30m (global, 30 m). See OPENTOPO_GUIDE.md.
+      # ned10m (US, 10 m) or srtm30m (global, 30 m). See ELEVATION_GUIDE.md.
       - ELEVATION_DATASET=${ELEVATION_DATASET:-ned10m}
       # Background scan workers (Multi-Site analysis), separate processes;
       # ~1 per spare CPU core.

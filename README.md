@@ -1,4 +1,4 @@
-# meshRF
+# meshRF v2.0.0
 
 An RF propagation, terrain analysis, and mesh planning workbench for LoRa networks (**MeshCore**, **Meshtastic**, and **Reticulum**). Built with **React 19**, **MapLibre GL JS (3D Terrain)**, **Tailwind CSS v4**, a **Python FastAPI RF Engine** with native **NTIA ITM**, and **WebAssembly** modules.
 
