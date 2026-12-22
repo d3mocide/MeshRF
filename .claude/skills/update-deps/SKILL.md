@@ -1,6 +1,6 @@
 ---
 name: update-deps
-description: Update and re-verify meshRF's pinned dependencies (npm, rf-engine Python lockfiles, Docker base-image digests, GitHub Actions SHAs, the opentopodata fork). Use for dependency bumps, security advisories, Dependabot PRs, or a Python/Node version upgrade.
+description: Update and re-verify meshRF's pinned dependencies (npm, rf-engine Python lockfiles, Docker base-image digests, GitHub Actions SHAs). Use for dependency bumps, security advisories, Dependabot PRs, or a Python/Node version upgrade.
 ---
 
 # Update dependencies
@@ -43,9 +43,8 @@ Pin as `image:tag@sha256:<digest>`. Get the digest with
 Pin to the full commit SHA of a release tag with `# vX.Y.Z` after it:
 `gh api repos/<owner>/<action>/commits/<tag> --jq .sha`.
 
-## opentopodata fork
-Work inside `opentopodata/` on a branch, follow `opentopodata/FORK.md`, run
-`make test` (all tests must pass), and push to `d3mocide/opentopodata`. Then
-commit the new submodule pointer in meshRF. Elevation is the foundation of
-every result, so when rasterio, GDAL or numpy change, compare sampled
-elevations against the previous image.
+## rasterio / GDAL / numpy
+Elevation is the foundation of every result. When rasterio (which bundles
+GDAL) or numpy change, run `rf-engine/tests/test_dem.py` and compare sampled
+elevations from real data (a few summits and a long profile) against the
+previous image; they should match to well under 0.01 m.

@@ -1,5 +1,16 @@
 # RF Simulator — Audit & Roadmap
 
+> **Update (2.0):** the physics pipeline described below was replaced. Coverage
+> now runs server-side (`rf-engine/core/coverage.py`, `POST /coverage`, NTIA
+> ITM over 10 m terrain) and the browser only renders it
+> (`src/hooks/useRFCoverageTool.js`, `src/utils/coverageService.js`). Issues
+> found in the old pipeline: the WASM ITM wrapper passed the wrong PFL count
+> (fixed in #39); terrain came from zoom-10 Terrain-RGB tiles (~108 m pixels)
+> with only every 4th pixel computed; ITM ran once per profile point per
+> pixel. BUG-2 (WASM cache-bust) is gone with the WASM path; BUG-3 is covered
+> by the hook's `error`. UI items (BUG-1, BUG-4, FEAT-1 to FEAT-3) are being
+> addressed in the UI overhaul.
+
 **Audited:** 2026-05-18  
 **Version at audit:** 1.16.1  
 

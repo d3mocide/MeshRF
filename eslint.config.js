@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default [
-  { ignores: ['dist', 'dev-dist', 'node_modules', 'public', 'opentopodata', 'libmeshrf'] },
+  { ignores: ['dist', 'dev-dist', 'node_modules', 'public', 'libmeshrf'] },
   {
     files: ['**/*.{js,jsx}'],
     languageOptions: {

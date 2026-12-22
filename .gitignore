@@ -32,11 +32,8 @@ dist-ssr
 # Build Artifacts
 redis_data
 rf-engine/__pycache__/
-data/*
-!data/opentopodata/
-data/opentopodata/ned10m/*
-!data/opentopodata/ned10m/.gitkeep
-!data/opentopodata/config.yaml
+# Elevation files (many GB), see ELEVATION_GUIDE.md
+data/
 docker-compose-astro.yml
 AI_Research
 

@@ -25,46 +25,22 @@ services:
     image: ghcr.io/d3mocide/meshrf-rf-engine:latest
     container_name: rf_engine
     environment:
-      # Elevation data. rf-engine reads the GeoTIFFs in
-      # ./data/opentopodata/<ELEVATION_DATASET>/ directly, at full resolution.
-      # ned10m (US, 10 m) or srtm30m (global, 30 m).
+      # Elevation dataset: rf-engine reads the GeoTIFF/HGT files in
+      # ./data/<ELEVATION_DATASET>/ at full resolution (1.x installs with
+      # ./data/opentopodata/<ELEVATION_DATASET>/ keep working).
+      # ned10m (US, 10 m) or srtm30m (global, 30 m). See OPENTOPO_GUIDE.md.
       - ELEVATION_DATASET=${ELEVATION_DATASET:-ned10m}
-      # OpenTopoData is only used if that folder has no elevation files
-      # (much coarser: one sample every ~460 m).
-      - ELEVATION_API_URL=http://opentopodata:5000
-      # Background scan workers (Multi-Site analysis). Each holds its own
-      # elevation tile cache in memory; ~1 per spare CPU core.
+      # Background scan workers (Multi-Site analysis), separate processes;
+      # ~1 per spare CPU core.
       - JOB_WORKERS=${JOB_WORKERS:-2}
     # Single uvicorn worker: background job state lives in this process.
     command: uvicorn server:app --host 0.0.0.0 --port 5001 --log-level warning
     volumes:
-      # Elevation GeoTIFFs, read directly (same files OpenTopoData serves).
-      - ./data/opentopodata:/data:ro
-      # Tile cache for the OpenTopoData fallback.
-      - rf_cache:/app/cache
-
-    restart: unless-stopped
-    depends_on:
-      - opentopodata
-    networks:
-      - meshrf_net
-
-
-
-  opentopodata:
-    image: ghcr.io/d3mocide/meshrf-opentopodata:latest
-    container_name: opentopodata
-    volumes:
-      # Location of your .hgt/.tif files
-      - ./data/opentopodata:/app/data:ro
-      # Location of your config.yaml file
-      - ./data/opentopodata/config.yaml:/app/config.yaml:ro
+      # Elevation files, read-only.
+      - ./data:/data:ro
     restart: unless-stopped
     networks:
       - meshrf_net
-
-volumes:
-  rf_cache:
 
 networks:
   meshrf_net:

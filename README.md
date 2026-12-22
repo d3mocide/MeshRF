@@ -1,8 +1,8 @@
 # meshRF
 
-An RF propagation, terrain analysis, and mesh planning workbench for LoRa networks (**MeshCore**, **Meshtastic**, and **Reticulum**). Built with **React 19**, **MapLibre GL JS (3D Terrain)**, **Tailwind CSS v4**, a **Python FastAPI RF Engine**, and **WebAssembly (NTIA ITM)** modules.
+An RF propagation, terrain analysis, and mesh planning workbench for LoRa networks (**MeshCore**, **Meshtastic**, and **Reticulum**). Built with **React 19**, **MapLibre GL JS (3D Terrain)**, **Tailwind CSS v4**, a **Python FastAPI RF Engine** with native **NTIA ITM**, and **WebAssembly** modules.
 
-meshRF samples your self-hosted elevation GeoTIFFs directly at full native resolution (e.g. 10 m NED) with **zero external API dependencies for terrain physics** — missing elevation data returns an explicit error instead of silently assuming sea level.
+meshRF is designed for **mission-critical availability**. It operates with **zero external API dependencies** for elevation data, reading your self-hosted GeoTIFFs directly at full native resolution (e.g. 10 m NED) — missing elevation returns an explicit error instead of silently assuming sea level.
 
 ![meshRF 2.0 — 3D Link Analysis over Mount Hood](./public/meshrf-preview-2.0.png)
 
@@ -13,8 +13,8 @@ meshRF samples your self-hosted elevation GeoTIFFs directly at full native resol
 <table>
   <tr>
     <td width="50%" valign="top">
-      <strong>RF Coverage Simulator (ITM)</strong><br />
-      GPU-draped signal margin heatmap (2–100 km radius) with live cursor RSSI, Margin, and SNR telemetry.<br /><br />
+      <strong>RF Coverage Simulator (Server ITM)</strong><br />
+      Full-resolution 10 m terrain ITM coverage heatmap (2–100 km radius) draped on 3D terrain with live cursor RSSI, Margin, and SNR telemetry.<br /><br />
       <img src="./Documentation/assets/rf-simulator.png" alt="RF Coverage Simulator heatmap with live hover telemetry" />
     </td>
     <td width="50%" valign="top">
@@ -33,7 +33,7 @@ meshRF samples your self-hosted elevation GeoTIFFs directly at full native resol
 - **MapLibre GL JS + 3D Terrain**: One-click **3D** mode with on-screen tilt/rotate camera controls, toggleable DEM relief hillshade, and an airborne **3D Link Beam** with vertical clearance curtain and suspended 1st Fresnel lower arc.
 - **Basemap Variety**: Proxied CARTO (`CARTO Dark`, `Dark Relief`, `CARTO Voyager`), key-free OpenFreeMap vector styles (`Vector Topo (3D)`, `Vector Light`), and Esri (`Esri Topo`, `Esri Topo Dark`, `Satellite`).
 - **31 LoRa Hardware Presets & 21 Radio Presets**: Grouped presets across Heltec, RAKwireless, Seeed Studio, LilyGO, high-power base stations, and community builds — plus **MeshCore**, **Meshtastic (US 915 & EU 868)**, and **Reticulum (RNode)** modem profiles with automatic TX power clamping.
-- **Smooth GPU-Draped Overlays**: Bilinear RGBA canvas rendering for RF Coverage, Viewshed, and Site Analysis Coverage Scans (no sparse dot grids), plus interactive hover-scrubbed terrain profiles synced with a live map marker.
+- **Two-Container Stack & Native Full-Resolution Physics**: Runs with just `app` + `rf-engine` (OpenTopoData, Redis, and Celery removed). Server-side native NTIA ITM coverage over 10 m terrain up to 100 km, radial-sweep Multi-Site viewshed (~25x faster), and smooth GPU-draped RGBA overlays.
 
 ---
 
@@ -48,7 +48,7 @@ meshRF samples your self-hosted elevation GeoTIFFs directly at full native resol
 
 ### 2. RF Coverage Simulator & Viewshed
 
-- **RF Coverage (`RF Sim`)**: Wide-area ITM propagation heatmaps with adjustable Max Radius (`2–100 km`), Receiver Height (`1–30 m`), Overlay Opacity, grid resolution readout, calibrated Link Margin legend (`−8` to `+20 dB`), and live hover telemetry (`RSSI`, `Margin`, `SNR`).
+- **RF Coverage (`RF Sim`)**: Wide-area server-side ITM propagation heatmaps over full-resolution DEMs with adjustable Max Radius (`2–100 km`), Receiver Height (`1–30 m`), Overlay Opacity, grid cell-size readout, calibrated Link Margin legend (`−8` to `+20 dB`), and live hover telemetry (`RSSI`, `Margin`, `SNR`).
 - **Viewshed**: Radial optical line-of-sight analysis up to `100 km` with Visible Area (`mi²` / `km²`), LOS Coverage `%`, and optional obstructed-shadow tinting.
 - **Environment & Reliability Tuning**: Configure **Ground Type** ($\epsilon$, $\sigma$), **Climate Zone**, atmospheric refractivity ($k$-factor), clutter height, and ITM statistical reliability (**Best Case 10%**, **Typical 50%**, **Reliable 90%**).
 
@@ -70,8 +70,8 @@ Installable on Desktop (Chrome/Edge) and Mobile (iOS/Android) with dark splash s
 | :--- | :--- | :--- | :--- |
 | **Free Space (FSPL)** | Ideal LOS baseline | Browser | Pure line-of-sight physics (`32.45 + 20 log10(d_km) + 20 log10(f_MHz)`). Works offline. |
 | **Okumura-Hata / COST 231** | Flat urban / suburban | Browser | Empirical clutter model (150–2000 MHz, 1–20 km). Warns outside validity bounds. Works offline. |
-| **Bullington** | Rapid terrain diffraction | RF Engine (Python) | Fast equivalent knife-edge diffraction over full-resolution DEM profiles. |
-| **ITM (Longley-Rice)** | Irregular terrain / hilltop | WASM & RF Engine | **Gold standard** NTIA model accounting for irregular terrain, diffraction, troposcatter, ground constants, climate, and statistical variability. |
+| **Bullington** | Rapid terrain diffraction | RF Engine (Python) | Fast equivalent knife-edge diffraction over full-resolution 10 m DEM profiles. |
+| **ITM (Longley-Rice)** | Irregular terrain / hilltop | RF Engine (native C++) & WASM | **Gold standard** NTIA model accounting for irregular terrain, diffraction, troposcatter, ground constants, climate, and statistical variability. |
 
 > [!TIP]
 > Use **ITM (Longley-Rice)** for hilltop and long-range mesh planning. It models irregular terrain, diffraction, ground permittivity/conductivity, climate, and reliability percentiles. Use **Bullington** for fast terrain-aware estimates.
@@ -91,8 +91,8 @@ Installable on Desktop (Chrome/Edge) and Mobile (iOS/Android) with dark splash s
    ```
 
 2. **Add Elevation Data**:
-   Place your elevation GeoTIFF / HGT files in `./data/opentopodata/<dataset>/` (for example `./data/opentopodata/ned10m/`). The RF Engine reads them directly at full native resolution (10 m for NED).
-   See **[OPENTOPO_GUIDE.md](./OPENTOPO_GUIDE.md)** for dataset download instructions.
+   Put your elevation files (GeoTIFF / HGT) in `./data/<dataset>/` (for example `./data/ned10m/`). Upgrading from 1.x? `./data/opentopodata/<dataset>/` still works. The RF Engine reads them directly at full native resolution (10 m for NED).
+   See **[ELEVATION_GUIDE.md](./ELEVATION_GUIDE.md)** for where to download them.
 
 3. **Start the Stack**:
 
@@ -120,10 +120,9 @@ Installable on Desktop (Chrome/Edge) and Mobile (iOS/Android) with dark splash s
 | `MAP_ZOOM` | Initial zoom level (`0–20`) | `13` |
 | `DEFAULT_MAP_STYLE` | Initial basemap (`dark`, `dark_green`, `vector_liberty`, `vector_positron`, `light`, `topo`, `topo_dark`, `satellite`) | `dark_green` |
 | `DEFAULT_UNITS` | Measurement system (`imperial` or `metric`) | `imperial` |
-| `ELEVATION_DATASET` | Dataset folder under `./data/opentopodata/` read by the RF Engine | `ned10m` |
-| `DEM_DIR` | Override the directory the RF Engine reads GeoTIFFs from | `/data/<ELEVATION_DATASET>` |
-| `ELEVATION_API_URL` | Fallback OpenTopoData endpoint if `DEM_DIR` has no local files | `http://opentopodata:5000` |
-| `JOB_WORKERS` | Process-pool workers for Multi-Site scans | `2` |
+| `ELEVATION_DATASET` | Dataset folder under `./data/` read by the RF Engine | `ned10m` |
+| `DEM_DIR` | Override the directory the RF Engine reads elevation files from | `/data/<ELEVATION_DATASET>` |
+| `JOB_WORKERS` | Process-pool workers for Multi-Site scans (about one per spare CPU core) | `2` |
 | `RF_ENGINE_URL` | Internal URL for Nginx to reach the RF Engine | `http://rf-engine:5001` |
 | `ALLOWED_HOSTS` | Dev server only: hostnames Vite accepts, or `true` for any host | _(unset)_ |
 
@@ -153,15 +152,18 @@ The key stays strictly server-side: browsers request same-origin `/basemaps/...`
 - [Batch Processing](./Documentation/batch-processing.md) — Bulk CSV link matrices
 - [Hardware Settings](./Documentation/hardware-settings.md) — Device, antenna, feedline, and radio presets
 - [Interactions](./Documentation/interactions.md) — Map navigation, 3D controls, search, and shortcuts
+- [Elevation Guide](./ELEVATION_GUIDE.md) — Downloading and installing local DEM GeoTIFFs
 - [PWA Guide](./Documentation/pwa-guide.md) — Installing on Desktop & Mobile
 
 ---
 
 ## Architecture
 
+Two containers: `app` (Nginx + UI) and `rf-engine`. The app container starts and serves the UI even when the engine is not up yet; API calls return 502 until it is.
+
 - **Frontend (`src/`)**: React 19, MapLibre GL JS (WebGL 2D/3D terrain + custom 3D link beam), Tailwind CSS v4, Vite 8, Vitest.
 - **WASM Engine (`libmeshrf/`)**: C++17 NTIA ITM and radial viewshed compiled with pinned Emscripten (`public/meshrf.wasm`), guarded by golden-value regression tests.
-- **RF Engine (`rf-engine/`)**: Python 3.13 + FastAPI service reading local GeoTIFF DEMs directly at native resolution with bilinear interpolation, running Multi-Site scans in a `spawn` process pool (`JOB_WORKERS`), and returning explicit HTTP 422 errors when elevation data is unavailable.
+- **RF Engine (`rf-engine/`)**: Python 3.13 + FastAPI + native NTIA ITM C++ extension reading local GeoTIFF DEMs directly at native resolution with bilinear interpolation, running Multi-Site scans and RF coverage in a `spawn` process pool (`JOB_WORKERS`), and returning explicit HTTP 422 errors when elevation data is unavailable.
 
 ---
 

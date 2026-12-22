@@ -27,6 +27,11 @@ results panel split across **Sites**, **Links** and **Topology** tabs.
 **Features:**
 
 - **Candidate List**: Add/Remove potential sites manually.
+- **Coverage**: Each site's viewshed is a line-of-sight test (with earth
+  curvature, k = 4/3) to every cell of a grid (100 m cells by default)
+  within the radius. Terrain along each line is checked every 10 m, the
+  NED data's resolution, so narrow ridges are not skipped. A 10 km radius
+  takes about a second per site.
 - **Comparison**: Toggle between different candidates to compare viewsheds.
 - **Conversion**: Easily promote a candidate site to a permanent Network Node.
 - **Per-Node Coverage Colors**: Each selected node's coverage renders in its own

@@ -18,11 +18,14 @@ wrong number is worse than an error message.
 | Client-side models | `src/utils/math/` | FSPL, Hata/COST 231, Bullington, Fresnel, LoRa sensitivity |
 | WASM engine | `libmeshrf/` → `public/meshrf.wasm` | C++17 (NTIA ITM), Emscripten |
 | Backend | `rf-engine/` | Python 3.13, FastAPI; scans in a process pool (`jobs.py`) |
-| Elevation | `opentopodata/` (git submodule) | Our fork of Open Topo Data (see `opentopodata/FORK.md`) |
+| Elevation | `rf-engine/dem.py` | Reads GeoTIFF/HGT from `data/<dataset>/` (rasterio) |
 
-Where each model runs: FSPL and Hata run in the browser. Bullington and
-server-side ITM run in `rf-engine`. Link Analysis ITM, RF Coverage and batch
-ITM run in WASM.
+Where each model runs: FSPL and Hata run in the browser. Bullington,
+server-side ITM and RF Coverage (`rf-engine/core/coverage.py`) run in
+`rf-engine`. Link Analysis ITM and batch ITM run in WASM. Both ITMs are the same NTIA source
+(`libmeshrf/vendor/itm`): compiled to WASM, and to `libitm.so` for
+rf-engine (`rf-engine/itm.py`, ctypes). Both are tested against NTIA's
+reference cases (`p2p.csv`).
 
 ## Commands
 
@@ -32,6 +35,7 @@ npm run lint               # ESLint; must report 0 errors
 npm test                   # Vitest, includes the WASM golden-value test
 npm run build
 
+scripts/build-itm-native.sh  # native ITM for rf-engine (needs g++), once
 cd rf-engine
 uv venv && uv pip sync requirements-dev.txt
 pytest tests/ -W error::DeprecationWarning
@@ -64,7 +68,7 @@ it pass.
   MHz, power in dBm, gains in dBi, losses in dB. Put the unit in any new
   variable name where it's ambiguous (`dist_m`, `freq_mhz`).
 - **Missing elevation is not zero.** `rf-engine/dem.py` returns NaN for
-  NODATA and out-of-coverage points (OpenTopoData returns `null`).
+  NODATA and out-of-coverage points.
   `TileManager` raises `ElevationUnavailable` (HTTP 422) instead of inventing
   a height. Never let it silently become 0 m. (NED stores open water as 0, so
   real sea level is data, not a gap.)
@@ -117,11 +121,12 @@ Everything is pinned. Don't add a dependency when a few lines of code will do.
   and their arguments and results picklable. They report progress through
   `jobs._report`.
 - Elevation comes from GeoTIFFs in `DEM_DIR` (default
-  `/data/$ELEVATION_DATASET`, `./data/opentopodata` mounted read-only). Each
+  `/data/$ELEVATION_DATASET`, `./data` mounted read-only; falls back to the
+  1.x layout `/data/opentopodata/$ELEVATION_DATASET`). Each
   process (API and every scan worker) opens its own file handles and keeps
-  a small in-memory block cache. If `DEM_DIR` has no files, `TileManager`
-  falls back to OpenTopoData (coarse, cached in `TILE_CACHE_DIR`, the
-  `rf_cache` volume) and logs a warning.
+  a small in-memory block cache. With no files, the engine still starts
+  (`/health` says `degraded`) and every terrain request fails with 422.
+  There is no fallback elevation source on purpose.
 - nginx resolves upstreams per request (`resolver` plus variables in
   `proxy_pass`). Keep it that way: a literal hostname in `proxy_pass` makes
   nginx refuse to start when that host isn't resolvable.
@@ -143,8 +148,6 @@ Everything is pinned. Don't add a dependency when a few lines of code will do.
   `build(deps): ...`). The body says *why*, plus how you verified it.
 - Add user-visible changes to `CHANGELOG.md` under `[Unreleased]`. Update the
   matching guide in `Documentation/` when tool behaviour changes.
-- `opentopodata/` is a submodule. Commit changes inside it to the fork
-  (`d3mocide/opentopodata`), never to upstream, then bump the pointer here.
 
 ## Known debt (don't make it worse)
 

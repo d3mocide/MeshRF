@@ -43,8 +43,8 @@ def _init_worker(progress_queue):
 
 
 def _get_worker_tile_manager():
-    # One TileManager per worker process, created lazily. It shares the
-    # on-disk tile cache with the API process.
+    # One TileManager per worker process, created lazily (own file handles
+    # and block cache).
     global _worker_tile_manager
     if _worker_tile_manager is None:
         from tile_manager import build_tile_manager
