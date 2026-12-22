@@ -1,252 +1,70 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import createMeshRF from '../../libmeshrf/js/meshrf.js';
-import { stitchElevationGrids, transformObserverCoords, calculateStitchedBounds } from '../utils/tileStitcher';
-import { fetchAndDecodeTile } from '../utils/tileFetcher';
+import { buildCoverageRequest, fetchCoverage } from '../utils/coverageService';
 
 /**
- * Hook for RF Coverage Analysis using Wasm ITM propagation model
+ * RF Coverage: received signal strength around a transmitter, computed by
+ * rf-engine (NTIA ITM over full-resolution terrain; see rf-engine/core/coverage.py).
+ *
+ * Contract used by the UI:
+ *   runAnalysis(lat, lng, txHeightM, maxDistM, rfParams)
+ *   resultLayer: { data (dBm, -999 = no data), width, height,
+ *                  bounds: { west, south, east, north }, rfParams, cellM }
+ *   isCalculating, clear(), error (string | null), wasmError (always null;
+ *   kept for compatibility -- the coverage engine no longer runs in WASM)
+ *
  * @param {boolean} active - Whether the tool is currently active
- * @returns {object} - { runAnalysis, resultLayer, isCalculating }
  */
 export const useRFCoverageTool = (active) => {
-    const [resultLayer, setResultLayer] = useState(null);
-    const [isCalculating, setIsCalculating] = useState(false);
-    const [wasmError, setWasmError] = useState(null);
-    const resultLayerRef = useRef(null); // Store actual data in ref
-    const [_renderVersion, setRenderVersion] = useState(0); // Trigger re-renders
-    const wasmModuleRef = useRef(null);
+  const [resultLayer, setResultLayer] = useState(null);
+  const [isCalculating, setIsCalculating] = useState(false);
+  const [error, setError] = useState(null);
+  const abortRef = useRef(null);
 
-    // Initialize Wasm Module
-    useEffect(() => {
-        let mounted = true;
-        
-        createMeshRF({
-            locateFile: (path) => {
-                if (path.endsWith('.wasm')) {
-                    // Force load from public directory (cache busted if needed)
-                    return `/meshrf.wasm?v=${new Date().getTime()}`;
-                }
-                return path;
-            }
-        }).then(Module => {
-            if (mounted) {
-                wasmModuleRef.current = Module;
+  const runAnalysis = useCallback(async (lat, lng, txHeightM, maxDistM, rfParams = {}) => {
+    // A newer request (e.g. after dragging the marker) supersedes an older one.
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
 
-            }
-        }).catch(err => {
-            console.error('Failed to load RF Coverage Wasm:', err);
-            if (mounted) {
-                setWasmError('RF calculation engine failed to load. Try refreshing the page.');
-            }
-        });
+    setIsCalculating(true);
+    setError(null);
+    try {
+      const body = buildCoverageRequest(lat, lng, txHeightM, maxDistM, rfParams);
+      const layer = await fetchCoverage(body, { signal: controller.signal });
+      if (controller.signal.aborted) return;
+      setResultLayer({ ...layer, data: Array.from(layer.data), rfParams });
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      console.error('[RF Coverage]', err);
+      setError(err.message || 'RF coverage failed.');
+    } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setIsCalculating(false);
+      }
+    }
+  }, []);
 
-        return () => { mounted = false; };
-    }, []);
+  const clear = useCallback(() => {
+    abortRef.current?.abort();
+    setResultLayer(null);
+    setError(null);
+  }, []);
 
-    // Helper: Get adjacent 3x3 tiles
-    const getAdjacentTiles = (centerTile) => {
-      const offsets = [
-        [-1, -1], [0, -1], [1, -1],
-        [-1,  0], [0,  0], [1,  0],
-        [-1,  1], [0,  1], [1,  1]
-      ];
-      const maxTile = Math.pow(2, centerTile.z);
-      
-      return offsets.map(([dx, dy]) => {
-          let x = centerTile.x + dx;
-          const y = centerTile.y + dy;
-          // Validate Y bounds (world edge)
-          if (y < 0 || y >= maxTile) return null;
-          
-          // Wrap X (International Date Line)
-          if (x < 0) x = maxTile + x;
-          if (x >= maxTile) x = x - maxTile;
-           
-           return { x, y, z: centerTile.z };
-      }).filter(t => t !== null);
-    };
+  // Leaving the tool cancels an in-flight request; the last result is hidden
+  // while inactive and shown again on return (call clear() to drop it).
+  useEffect(() => {
+    if (!active) abortRef.current?.abort();
+  }, [active]);
 
-    /**
-     * Run RF Coverage Analysis
-     * @param {number} lat - Latitude of transmitter
-     * @param {number} lng - Longitude of transmitter
-     * @param {number} txHeight - Transmitter antenna height (meters)
-     * @param {number} maxDist - Maximum distance (meters)
-     * @param {object} rfParams - RF parameters {freq, txPower, txGain, rxGain, rxSensitivity}
-     */
-    const runAnalysis = async (lat, lng, txHeight, maxDist, rfParams) => {
-        if (wasmError) {
-            console.error('Cannot run analysis: WASM not loaded');
-            return;
-        }
-        
-        if (!wasmModuleRef.current) {
-            console.error('Wasm module not loaded');
-            return;
-        }
+  useEffect(() => () => abortRef.current?.abort(), []);
 
-        setIsCalculating(true);
-        const Module = wasmModuleRef.current;
-
-        try {
-            // 1. Determine Zoom and Center Tile
-            const zoom = maxDist > 8000 ? 10 : 12;
-            const centerTile = getTile(lat, lng, zoom);
-            
-            // 2. Fetch 3x3 Grid
-
-            const targetTiles = getAdjacentTiles(centerTile);
-            const loadedTiles = await Promise.all(targetTiles.map(fetchAndDecodeTile));
-            const validTiles = loadedTiles.filter(t => t !== null);
-            
-            if (validTiles.length === 0) throw new Error("No elevation data loaded");
-
-            // 3. Stitch Tiles
-            const stitched = stitchElevationGrids(validTiles, centerTile, 256);
-            
-            // 4. Transform TX coordinates to Stitched Grid
-            const txCoords = transformObserverCoords(lat, lng, centerTile, stitched.width, stitched.height, 256);
-            
-            // 5. Calculate GSD
-            // Calculate using center tile approximation
-            const tileBounds = getTileBounds(centerTile.x, centerTile.y, centerTile.z);
-            const latRad = lat * Math.PI / 180;
-            const metersPerDegree = 111320 * Math.cos(latRad);
-            const tileWidthDegrees = tileBounds.east - tileBounds.west;
-            const tileWidthMeters = tileWidthDegrees * metersPerDegree;
-            const gsd = tileWidthMeters / 256; // Base tile width
-
-            const maxDistPixels = Math.floor(maxDist / gsd);
-            
-
-            
-            // 6. Allocate Wasm Memory
-            const byteSize = stitched.data.length * 4;
-
-            const ptr = Module._malloc(byteSize);
-            Module.HEAPF32.set(stitched.data, ptr / 4);
-            
-            // 7. Call Wasm RF Coverage Function
-            console.time("RF_Coverage_WASM_Execution");
-
-
-            const resultVec = Module.calculate_rf_coverage(
-                ptr,
-                stitched.width,
-                stitched.height,
-                txCoords.x,
-                txCoords.y,
-                txHeight,
-                rfParams.rxHeight || 2.0, // Task 1.3: Default matches RFContext rxHeight default (2.0m handheld)
-                rfParams.freq,
-                rfParams.txPower - (rfParams.txLoss || 0) - (rfParams.rxLoss || 0), // Task 1.1: Subtract cable losses
-                rfParams.txGain,
-                rfParams.rxGain,
-                rfParams.rxSensitivity,
-                maxDistPixels,
-                gsd,
-                // New Environment Params (defaults match C++ defaults if undefined)
-                rfParams.epsilon !== undefined ? rfParams.epsilon : 15.0,
-                rfParams.sigma !== undefined ? rfParams.sigma : 0.005,
-                rfParams.climate !== undefined ? rfParams.climate : 5,
-                // Statistical variability (ROADMAP P4-6). Embind matches on arity,
-                // so these must always be passed; 50/50/50 is the median forecast.
-                rfParams.timePct !== undefined ? rfParams.timePct : 50.0,
-                rfParams.locPct !== undefined ? rfParams.locPct : 50.0,
-                rfParams.sitPct !== undefined ? rfParams.sitPct : 50.0
-            );
-            console.timeEnd("RF_Coverage_WASM_Execution");
-            
-            
-            // 8. Extract Results - IMMEDIATE COPY to prevent WASM memory issues
-            const resultArr = new Float32Array(resultVec.size());
-            for (let i = 0; i < resultVec.size(); i++) {
-                resultArr[i] = resultVec.get(i);
-            }
-            
-
-            
-            // Calculate stats
-            let minVal = Infinity, maxVal = -Infinity;
-            for(let v of resultArr) {
-                if(v > -999) { // Assuming -999 or similar is nodata
-                    if(v < minVal) minVal = v;
-                    if(v > maxVal) maxVal = v;
-                }
-            }
-
-            
-            // SIMPLIFIED: Pass raw dBm values directly
-            // Convert to plain Array immediately to preserve data
-            const dataArray = Array.from(resultArr);
-            // Freeze to prevent accidental mutation by React
-            Object.freeze(dataArray);
-            
-            // NOW cleanup WASM (after we've captured all data)
-            Module._free(ptr);
-            resultVec.delete();
-            
-            // 9. Store Result with Stitched Bounds
-            const bounds = calculateStitchedBounds(centerTile);
-            
-            // Store in ref (prevents React from clearing the array)
-            resultLayerRef.current = {
-                data: dataArray,  // Plain Array captured before WASM cleanup
-                width: stitched.width,
-                height: stitched.height,
-                bounds: bounds,
-                rfParams: rfParams
-            };
-            
-            // Also update state for backwards compatibility
-            setResultLayer(resultLayerRef.current);
-            
-            // Trigger re-render
-            setRenderVersion(v => v + 1);
-            
-        } catch (err) {
-            console.error('[RF Coverage] Error:', err);
-        } finally {
-            setIsCalculating(false);
-        }
-    };
-
-    // Reset when tool deactivated
-    useEffect(() => {
-        if (!active) {
-            setResultLayer(null);
-        }
-    }, [active]);
-
-    const clear = useCallback(() => {
-        setResultLayer(null);
-        resultLayerRef.current = null;
-    }, []);
-
-    return { 
-        runAnalysis, 
-        resultLayer: resultLayerRef.current || resultLayer, // Return ref value (preserves data!)
-        isCalculating, 
-        clear,
-        wasmError
-    };
+  return {
+    runAnalysis,
+    resultLayer: active ? resultLayer : null,
+    isCalculating: active && isCalculating,
+    clear,
+    error: active ? error : null,
+    wasmError: null,
+  };
 };
-
-// Helper: Convert lat/lng to tile coordinates
-function getTile(lat, lon, zoom) {
-    const n = Math.pow(2, zoom);
-    const x = Math.floor((lon + 180) / 360 * n);
-    const latRad = lat * Math.PI / 180;
-    const y = Math.floor((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n);
-    return { x, y, z: zoom };
-}
-
-// Helper: Get tile bounds in lat/lng
-function getTileBounds(x, y, z) {
-    const n = Math.pow(2, z);
-    const west = x / n * 360 - 180;
-    const east = (x + 1) / n * 360 - 180;
-    const north = Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI;
-    const south = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + 1) / n))) * 180 / Math.PI;
-    return { west, east, north, south };
-}

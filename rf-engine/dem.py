@@ -95,11 +95,17 @@ class DemReader:
         lons = np.asarray(lons, dtype=np.float64).ravel()
         out = np.full(lats.shape, np.nan)
         todo = np.ones(lats.shape, dtype=bool)
+        if lats.size == 0:
+            return out
+        # Only files that intersect the query's bounding box.
+        q_s, q_n, q_w, q_e = np.nanmin(lats), np.nanmax(lats), np.nanmin(lons), np.nanmax(lons)
+        files = [(fi, f) for fi, f in enumerate(self._files)
+                 if f.south <= q_n and f.north >= q_s and f.west <= q_e and f.east >= q_w]
         # Pass 1: only points that lie between pixel centres of a file, so they
         # interpolate fully inside it. Pass 2: points in the outer half-pixel
         # rim of a file that no neighbour covered get its edge value.
         for margin in (0.0, 0.5):
-            for fi, f in enumerate(self._files):
+            for fi, f in files:
                 if not todo.any():
                     return out
                 idx = np.nonzero(todo & (lats >= f.south) & (lats <= f.north)
@@ -134,9 +140,11 @@ class DemReader:
         br, bc = r0 // self.block, c0 // self.block
         vals = np.empty(rows.shape)
         keys = br * (f.width // self.block + 2) + bc
-        for key in np.unique(keys):
-            sel = keys == key
-            b_r, b_c = int(br[sel][0]), int(bc[sel][0])
+        # Group points by block with one sort (a mask per block is O(blocks * n)).
+        order = np.argsort(keys, kind="stable")
+        bounds = np.flatnonzero(np.diff(keys[order])) + 1
+        for sel in np.split(order, bounds):
+            b_r, b_c = int(br[sel[0]]), int(bc[sel[0]])
             blk = self._get_block(fi, f, b_r, b_c)
             lr = r0[sel] - b_r * self.block
             lc = c0[sel] - b_c * self.block
@@ -160,7 +168,8 @@ class DemReader:
                 ds = self._handles[fi] = rasterio.open(f.path)
             r_off, c_off = b_r * self.block, b_c * self.block
             win = Window(c_off, r_off, min(self.block + 1, f.width - c_off), min(self.block + 1, f.height - r_off))
-            blk = ds.read(1, window=win, masked=True).astype(np.float64).filled(np.nan)
+            # float32: the source precision (NED is float32), half the memory of float64.
+            blk = ds.read(1, window=win, masked=True).astype(np.float32).filled(np.nan)
             self._blocks[key] = blk
             while len(self._blocks) > self.max_blocks:
                 self._blocks.popitem(last=False)

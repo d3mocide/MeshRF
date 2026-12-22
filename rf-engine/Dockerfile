@@ -18,6 +18,7 @@ RUN apt-get update && \
 WORKDIR /src
 COPY libmeshrf/vendor/itm/include libmeshrf/vendor/itm/include
 COPY libmeshrf/vendor/itm/src libmeshrf/vendor/itm/src
+COPY rf-engine/native/itm_ray.cpp rf-engine/native/
 COPY scripts/build-itm-native.sh scripts/
 RUN scripts/build-itm-native.sh /opt/meshrf/libitm.so
 
