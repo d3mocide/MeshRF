@@ -477,6 +477,7 @@ const MapComponent = () => {
               isCalculating={isRFCalculating}
               maxDist={rfMaxDist}
               setMaxDist={setRfMaxDist}
+              cellM={rfResultLayer?.cellM ?? null}
               error={rfError || rfWasmError}
             />
 

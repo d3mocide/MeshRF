@@ -86,6 +86,19 @@ const LinkLayer = ({
       const currentEnv = propagationSettings?.environment || 'suburban';
 
       const needsBackend = currentModel === 'bullington' || currentModel === 'itm';
+      const ground = GROUND_TYPES[groundType] || GROUND_TYPES['Average Ground'];
+      const varParams = toVariabilityParams(variability);
+      const itmParams =
+        currentModel === 'itm'
+          ? {
+              epsilon: ground.epsilon,
+              sigma: ground.sigma,
+              climate,
+              time_pct: varParams.timePct,
+              loc_pct: varParams.locPct,
+              sit_pct: varParams.sitPct,
+            }
+          : null;
 
       Promise.all([
         fetchElevationPath(p1, p2),
@@ -99,7 +112,8 @@ const LinkLayer = ({
               currentModel,
               currentEnv,
               currentConfig.kFactor,
-              currentConfig.clutterHeight
+              currentConfig.clutterHeight,
+              itmParams
             )
           : Promise.resolve(null),
       ])

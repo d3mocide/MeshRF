@@ -41,6 +41,7 @@ const CoverageLayerManager = ({
   isCalculating,
   maxDist = 25000,
   setMaxDist,
+  cellM = null,
   error = null,
 }) => {
   const {
@@ -120,6 +121,12 @@ const CoverageLayerManager = ({
   const distDisplay = isImperial
     ? `${(localDist / 1609.34).toFixed(1)} mi`
     : `${(localDist / 1000).toFixed(1)} km`;
+  const cellDisplay =
+    typeof cellM === 'number' && Number.isFinite(cellM) && cellM > 0
+      ? isImperial
+        ? `${Math.round(cellM * 3.28084)} ft cells`
+        : `${Math.round(cellM)} m cells`
+      : null;
   const rxHeightDisplay = isImperial
     ? `${(rxHeight * 3.28084).toFixed(0)} ft`
     : `${rxHeight} m`;
@@ -253,7 +260,7 @@ const CoverageLayerManager = ({
                 id="rf-panel-radius"
                 ariaLabel="RF Coverage Max Radius"
                 min={2000}
-                max={50000}
+                max={100000}
                 step={1000}
                 value={localDist}
                 color="#f97316"
@@ -310,7 +317,9 @@ const CoverageLayerManager = ({
                 <span className="font-semibold uppercase tracking-wider text-ink-muted">
                   Link Margin
                 </span>
-                <span className="font-mono text-ink-muted">dB above Rx floor</span>
+                <span className="font-mono text-ink-muted tabular-nums">
+                  {cellDisplay || 'dB above Rx floor'}
+                </span>
               </div>
               <div
                 aria-hidden="true"
