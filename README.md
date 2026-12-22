@@ -139,7 +139,8 @@ cp .env.example .env
 | `DEFAULT_UNITS`     | Measurement system (`imperial` or `metric`)                                                   | `imperial`           |
 | `ELEVATION_API_URL` | OpenTopoData endpoint used by the RF Engine                                                   | `http://opentopodata:5000` |
 | `ELEVATION_DATASET` | Terrain dataset name, must exist in `data/opentopodata/config.yaml`                           | `ned10m`             |
-| `REDIS_PASSWORD`    | Redis password. **Change this before exposing meshRF beyond localhost.**                      | `changeme`           |
+| `JOB_WORKERS`       | Background processes for Multi-Site scans (about one per spare CPU core)                      | `2`                  |
+| `RF_ENGINE_URL`     | Where the frontend's Nginx reaches the RF Engine. Change only if the container name differs.  | `http://rf-engine:5001` |
 | `ALLOWED_HOSTS`     | Dev server only: hostnames the Vite dev server accepts, or `true` for any                     | _(unset)_            |
 
 > [!NOTE]
@@ -191,10 +192,10 @@ visible on the map. meshRF displays it by default — please leave it in place.
 
 - **Frontend**: React + Leaflet + Vite.
 - **Physics Core (WASM)**: High-speed, high-fidelity ITM implementation running directly in the browser for real-time coverage maps and link analysis.
-- **RF Engine (Python)**: FastAPI service handling backend tasks, long-running simulations (Viewshed, Optimization), and providing traditional propagation models (Bullington, Hata).
-- **RF Worker**: Celery-based background worker for long-running tasks like Viewshed Analysis and Site Optimization.
+- **RF Engine (Python)**: FastAPI service providing the backend propagation models (Bullington, Hata) and long-running Multi-Site scans, which run in a process pool inside the same container. Elevation tiles are cached in memory and on disk (the `rf_cache` volume).
 - **OpenTopoData**: Self-hosted elevation API providing geodetic data without external requests or rate limits.
-- **Redis**: High-speed caching layer for terrain and analysis results.
+
+Three containers in total: `app` (Nginx + UI), `rf-engine` and `opentopodata`. The app container starts and serves the UI even when the engine is not up yet; API calls return 502 until it is.
 
 ## 📄 License
 

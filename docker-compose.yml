@@ -32,42 +32,22 @@ services:
       # Dataset to use: ned10m (High res US) or srtm30m (Global)
       # User must download .hgt/.tif files to ./data/opentopodata
       - ELEVATION_DATASET=${ELEVATION_DATASET:-ned10m}
-      - REDIS_PASSWORD=${REDIS_PASSWORD:-changeme}
+      # Background scan workers (Multi-Site analysis). Each holds its own
+      # elevation tile cache in memory; ~1 per spare CPU core.
+      - JOB_WORKERS=${JOB_WORKERS:-2}
+    # Single uvicorn worker: background job state lives in this process.
     command: uvicorn server:app --host 0.0.0.0 --port 5001 --log-level warning
-
-    restart: unless-stopped
-    depends_on:
-      - redis
-    networks:
-      - meshrf_net
-
-  rf-worker:
-    image: ghcr.io/d3mocide/meshrf-rf-engine:latest
-    container_name: rf_worker
-    command: celery -A worker.celery_app worker --loglevel=info
-    environment:
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
-      - ELEVATION_API_URL=http://opentopodata:5000
-      - ELEVATION_DATASET=${ELEVATION_DATASET:-ned10m}
-      - REDIS_PASSWORD=${REDIS_PASSWORD:-changeme}
-
-    restart: unless-stopped
-    depends_on:
-      - rf-engine
-      - redis
-    networks:
-      - meshrf_net
-
-  redis:
-    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
-    user: nobody
-    command: redis-server --requirepass ${REDIS_PASSWORD:-changeme}
     volumes:
-      - ./redis_data:/data
-    restart: always
+      # Elevation tile cache (shared by the API and its scan workers).
+      - rf_cache:/app/cache
+
+    restart: unless-stopped
+    depends_on:
+      - opentopodata
     networks:
       - meshrf_net
+
+
 
   opentopodata:
     image: ghcr.io/d3mocide/meshrf-opentopodata:latest
@@ -80,6 +60,9 @@ services:
     restart: unless-stopped
     networks:
       - meshrf_net
+
+volumes:
+  rf_cache:
 
 networks:
   meshrf_net:

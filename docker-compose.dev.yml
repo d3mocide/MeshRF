@@ -37,49 +37,22 @@ services:
     # Overlay dev volumes for Python hot-reloading
     volumes:
       - ./rf-engine:/app
+      - rf_cache:/app/cache
     # Run uvicorn with reload
     command: ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "5001", "--reload"]
     environment:
       - ELEVATION_API_URL=http://opentopodata:5000
       - ELEVATION_DATASET=${ELEVATION_DATASET:-ned10m}
-      - REDIS_PASSWORD=${REDIS_PASSWORD:-changeme}
+      # Background scan workers (Multi-Site analysis). Each holds its own
+      # elevation tile cache in memory; ~1 per spare CPU core.
+      - JOB_WORKERS=${JOB_WORKERS:-2}
     depends_on:
-      - redis
+      - opentopodata
     restart: unless-stopped
     networks:
       - meshrf_net
 
-  rf-worker:
-    build: ./rf-engine
-    container_name: rf_worker_dev
-    # Overlay dev volumes for hot-reloading code in worker
-    volumes:
-      - ./rf-engine:/app
-    # Celery worker with autoreload (using watchdog if available, otherwise just worker)
-    # Using normal worker for now, manual restart needed for deep logic changes if watchdog not set up
-    command: celery -A worker.celery_app worker --loglevel=info
-    environment:
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
-      - REDIS_PASSWORD=${REDIS_PASSWORD:-changeme}
-      - ELEVATION_API_URL=http://opentopodata:5000
-      - ELEVATION_DATASET=${ELEVATION_DATASET:-ned10m}
-    depends_on:
-      - rf-engine
-      - redis
-    restart: unless-stopped
-    networks:
-      - meshrf_net
 
-  redis:
-    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
-    user: nobody
-    command: redis-server --requirepass ${REDIS_PASSWORD:-changeme}
-    volumes:
-      - ./redis_data:/data
-    restart: always
-    networks:
-      - meshrf_net
 
   opentopodata:
     build:
@@ -92,6 +65,9 @@ services:
     restart: unless-stopped
     networks:
       - meshrf_net
+
+volumes:
+  rf_cache:
 
 networks:
   meshrf_net:

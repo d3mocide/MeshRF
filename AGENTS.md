@@ -17,7 +17,7 @@ wrong number is worse than an error message.
 | Frontend | `src/` | React 19, Leaflet, deck.gl, Vite 8, Vitest |
 | Client-side models | `src/utils/math/` | FSPL, Hata/COST 231, Bullington, Fresnel, LoRa sensitivity |
 | WASM engine | `libmeshrf/` → `public/meshrf.wasm` | C++17 (NTIA ITM), Emscripten |
-| Backend | `rf-engine/` | Python 3.13, FastAPI, Celery + Redis |
+| Backend | `rf-engine/` | Python 3.13, FastAPI; scans in a process pool (`jobs.py`) |
 | Elevation | `opentopodata/` (git submodule) | Our fork of Open Topo Data (see `opentopodata/FORK.md`) |
 
 Where each model runs: FSPL and Hata run in the browser. Bullington and
@@ -100,6 +100,20 @@ Everything is pinned. Don't add a dependency when a few lines of code will do.
 `scripts/build-wasm.sh`), `package-lock.json`, `rf-engine/requirements*.txt`,
 `src/utils/__tests__/fixtures/wasm-golden.json`.
 
+## Runtime model
+
+- rf-engine runs as a **single uvicorn worker**. Background job state
+  (`jobs.py`) and rate limits live in that process. Don't add `--workers`.
+- Scans run in a `spawn` process pool, so job functions must be module-level
+  and their arguments and results picklable. They report progress through
+  `jobs._report`.
+- Elevation tiles are cached in memory and in `TILE_CACHE_DIR`
+  (`/app/cache/tiles`, the `rf_cache` volume). The cache is shared by the API
+  and worker processes.
+- nginx resolves upstreams per request (`resolver` plus variables in
+  `proxy_pass`). Keep it that way: a literal hostname in `proxy_pass` makes
+  nginx refuse to start when that host isn't resolvable.
+
 ## Configuration and secrets
 
 - `VITE_*` variables are inlined into the bundle at **build** time, so they
@@ -127,8 +141,9 @@ Everything is pinned. Don't add a dependency when a few lines of code will do.
   new ones. Fixing the existing ones is a welcome, separate change.
 - Open items from `Documentation/rf-simulator-audit.md` (BUG-1 to BUG-4,
   FEAT-1 to FEAT-3) are still unfixed.
-- `nginx.conf` resolves `rf-engine` at startup, so the app container exits if
-  the backend isn't resolvable yet.
+- When tile fetches fail (OpenTopoData down or timing out),
+  `TileManager.get_elevation` / `get_elevations_batch` still return 0.0 m
+  instead of an error. Don't build on that behaviour.
 
 ## Procedures
 

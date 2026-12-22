@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **Redis and the Celery worker.** meshRF now runs as three containers (`app`, `rf-engine`, `opentopodata`) instead of five. Multi-Site scans run in a process pool inside `rf-engine` (`JOB_WORKERS`, default 2), so other API requests stay responsive while a scan runs. The elevation tile cache moved from Redis to memory plus disk (the `rf_cache` volume), and it still survives restarts. The SSE progress protocol is unchanged. `REDIS_PASSWORD`, `REDIS_HOST` and `REDIS_PORT` are no longer used; `./redis_data` can be deleted.
+  - Scan jobs are held in memory: a scan running during an engine restart reports an error and must be re-run. Unknown task ids now return an error event instead of staying "pending" forever.
+
 ### Security
 
 - **Production npm audit: 12 findings → 0.** Every high-severity finding came through `@deck.gl/geo-layers` (3D Tiles / glTF / texture loaders), which the app never imported; it and the also-unused `geotiff` were removed.
@@ -16,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The app container exited if `rf-engine` (or, offline, the CARTO host) wasn't resolvable when nginx started.** Upstreams now resolve per request, so the UI comes up regardless of start order and recovers when the engine appears. `RF_ENGINE_URL` makes the backend location configurable (e.g. for Unraid).
 - **Tiles containing NODATA elevation failed entirely.** OpenTopoData returns `null` for DEM voids, open water and points outside the dataset; `rf-engine` passed `None` through and then crashed on it. Null samples are now filled from the nearest valid sample in the tile, or 0 m for a tile with no data at all, and logged.
 - **OpenTopoData interpolation next to NODATA.** On newer GDAL, bilinear/cubic interpolation silently produced estimates from partial pixel sets near voids and coastlines. The fork now consistently returns NODATA when any input pixel is NODATA, matching upstream's tests.
 - **UI-only changes never republished the app image.** The publish workflow's change filter missed `.jsx`, `.css`, `.wasm`, `nginx.conf` and `docker-entrypoint.sh`.
