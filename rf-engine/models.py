@@ -1,5 +1,5 @@
-from pydantic import BaseModel, Field, field_validator
-from typing import List, Optional, Tuple
+from pydantic import BaseModel, field_validator
+from typing import Optional
 
 class NodeConfig(BaseModel):
     id: str
@@ -22,20 +22,3 @@ class NodeConfig(BaseModel):
         if not -180 <= v <= 180:
             raise ValueError('Longitude must be between -180 and 180')
         return v
-
-class NodeCollection(BaseModel):
-    nodes: List[NodeConfig]
-    bounds: Optional[Tuple[float, float, float, float]] = None # min_lat, min_lon, max_lat, max_lon
-    optimize_n: Optional[int] = None # If set, select N best nodes greedily
-
-class CoverageResult(BaseModel):
-    node_id: str
-    viewshed_id: str # cache key for bitmap
-    coverage_area_km2: float
-    population_covered: Optional[int] = 0
-
-class OptimizationScenario(BaseModel):
-    candidate_nodes: List[NodeConfig]
-    num_nodes_to_place: int = 3
-    objectives: dict = {"coverage": 1.0, "cost": 0.0}
-    constraints: dict = {"max_cost": 1000}

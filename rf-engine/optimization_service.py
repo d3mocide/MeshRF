@@ -1,7 +1,5 @@
 
-import numpy as np
 
-import math
 import rf_physics
 
 class OptimizationService:
@@ -108,27 +106,8 @@ class OptimizationService:
         candidate['prominence'] = prominence
         candidate['fresnel_factor'] = fresnel
         
-        w_elev = weights.get('elevation', 0.3)
-        w_prom = weights.get('prominence', 0.4)
-        w_fres = weights.get('fresnel', 0.3)
-        
-        # Scoring Logic
-        # Normalize Elevation: relative to... just raw for now? 
-        # Ideally we'd normalize against the max in the batch.
-        # But this function scores a SINGLE candidate.
-        # We will assume caller handles normalization or we use raw weighted sum (which is fine for sorting)
-        
-        # However, purely additive raw scores (Elev + Prom) works if we don't mix units too bad.
-        # Elev ~ 100s meters. Prom ~ 10s meters. Fresnel ~ 0-1.
-        # We MUST normalize or scale.
-        
-        # Let's assume:
-        # Elevation Score = Elev / 100
-        # Prominence Score = Prom / 10
-        # Fresnel Score = Fresnel * 10
-        
-        # This is arbitrary. Better approach: Return the Components, let Caller normalize & rank.
-        
+        # Raw components only: the caller (routers/optimization.py) normalises
+        # them across the batch and applies the weights.
         return {
             "elevation": candidate['elevation'],
             "prominence": prominence,

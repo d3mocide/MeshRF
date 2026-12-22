@@ -10,8 +10,6 @@ file(GLOB ITM_SOURCES "vendor/itm/src/*.cpp")
 set(MESHRF_SOURCES
     src/meshrf_itm.cpp
     src/meshrf_viewshed.cpp
-    src/meshrf_coverage.cpp
-    src/meshrf_planner.cpp
 )
 
 # Include Directories
@@ -38,6 +36,7 @@ if(EMSCRIPTEN)
         -O3
     )
 else()
-    # Executable for Native Testing
-    add_executable(meshrf_test src/main.cpp ${MESHRF_SOURCES} ${ITM_SOURCES})
+    # The engine only ships as WASM; tests run against the built binary
+    # (src/utils/__tests__/wasmGolden.test.js, itmReference.test.js).
+    message(FATAL_ERROR "Build with Emscripten: scripts/build-wasm.sh")
 endif()

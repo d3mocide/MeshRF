@@ -29,7 +29,7 @@ meshRF is designed for **mission-critical availability**. It operates with **zer
   - **Mesh Topology**: BFS-based connectivity score, multi-hop relay detection, and all-pairs path table — see if your proposed network forms a true connected mesh.
   - **Link Visualisation**: Coloured polylines drawn on the map between every site pair (cyan = viable, gold = degraded, red = blocked).
 - **Coverage Analysis**: Scan a radial area around your transmitter to identify optimal reception points based on LOS, Fresnel clearance, and signal strength.
-- **RF Coverage Simulator**: Optimized Wasm-powered ITM propagation modeling for wide-area coverage visualization.
+- **RF Coverage Simulator**: NTIA ITM coverage maps computed by the RF engine over the full-resolution 10 m terrain, out to 100 km.
 - **Viewshed Analysis**: Desktop-grade viewshed calculations with "Shadow Mode" visualization.
 - **Environment Tuning**: Fine-tune simulations with **Ground Type** ($\epsilon$, $\sigma$) and **Climate Zone** parameters for regional accuracy. Supports Sea Water, City/Industrial, Farmland, and more.
 - **Reliability Modes**: Select the ITM statistical confidence level — Best Case (10%), Typical (50%, default) or Reliable (90%) — to plan against median or worst-case conditions instead of a single fixed forecast.
@@ -191,8 +191,8 @@ visible on the map. meshRF displays it by default — please leave it in place.
 ## 🏗️ Architecture
 
 - **Frontend**: React + Leaflet + Vite.
-- **Physics Core (WASM)**: High-speed, high-fidelity ITM implementation running directly in the browser for real-time coverage maps and link analysis.
-- **RF Engine (Python)**: FastAPI service providing the backend propagation models (Bullington, Hata) and long-running Multi-Site scans, which run in a process pool inside the same container. It reads the elevation GeoTIFFs directly (mounted read-only at `/data`), at their native resolution, and refuses (HTTP 422) rather than guessing when a location has no elevation data.
+- **Physics Core (WASM)**: The NTIA ITM reference implementation compiled to WebAssembly, used in the browser for link analysis, batch reports and the viewshed tool.
+- **RF Engine (Python)**: FastAPI service providing the backend propagation models (NTIA ITM, Bullington, Hata), RF coverage maps and long-running Multi-Site scans, which run in a process pool inside the same container. It reads the elevation GeoTIFFs directly (mounted read-only at `/data`), at their native resolution, and refuses (HTTP 422) rather than guessing when a location has no elevation data.
 
 Two containers: `app` (Nginx + UI) and `rf-engine`. The app container starts and serves the UI even when the engine is not up yet; API calls return 502 until it is.
 

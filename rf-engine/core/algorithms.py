@@ -1,10 +1,8 @@
 import numpy as np
 import math
-import heapq
 import logging
 import rf_physics
 from errors import ElevationUnavailable
-from rf_physics import haversine_distance, calculate_path_loss
 
 logger = logging.getLogger(__name__)
 
@@ -181,57 +179,3 @@ def calculate_viewshed(tile_manager, tx_lat, tx_lon, tx_h, radius_m, rx_h=2.0, f
     if unknown:
         logger.warning(f"Viewshed: {unknown} ray samples have no elevation data; terrain beyond them is treated as not visible.")
     return grid, lats, lons
-
-
-def greedy_coverage(tile_manager, candidates, n_select, radius_m=5000, rx_h=2.0, freq_mhz=915.0, model='bullington'):
-    """
-    Select N nodes that maximize coverage area.
-    candidates: List of NodeConfig objects
-    """
-    selected_indices = []
-    current_coverage = set() # Set of covered grid indices (global coordinate space?)
-    
-    # Pre-calculate individual viewsheds
-    viewsheds = []
-    for node in candidates:
-        grid, grid_lats, grid_lons = calculate_viewshed(
-            tile_manager, node.lat, node.lon, node.height, radius_m,
-            rx_h=rx_h, freq_mhz=freq_mhz, model=model
-        )
-        # Store as set of "covered buckets" to allow union
-        # Simple bucket hashing: (lat_idx, lon_idx) approx
-        covered_points = set()
-        rows, cols = grid.shape
-        for r in range(rows):
-            for c in range(cols):
-                if grid[r, c] > 0:
-                    # Create a unique spatially aware hash
-                    # Round lat/lon to ~100m precision (3 decimal places)
-                    lat_key = round(grid_lats[r], 3)
-                    lon_key = round(grid_lons[c], 3)
-                    covered_points.add((lat_key, lon_key))
-        viewsheds.append(covered_points)
-        
-    # Greedy Selection
-    for _ in range(n_select):
-        best_idx = -1
-        best_gain = 0
-        
-        for i in range(len(candidates)):
-            if i in selected_indices: continue
-            
-            # Calculate gain (marginal coverage)
-            new_points = viewsheds[i] - current_coverage
-            gain = len(new_points)
-            
-            if gain > best_gain:
-                best_gain = gain
-                best_idx = i
-                
-        if best_idx != -1:
-            selected_indices.append(best_idx)
-            current_coverage.update(viewsheds[best_idx])
-        else:
-            break
-            
-    return [candidates[i] for i in selected_indices]
