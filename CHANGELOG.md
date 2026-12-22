@@ -13,6 +13,7 @@ Public node overlay, plus the fixes for 2.0.0's production map.
 
 ### Fixed
 
+- **Browsers that had 2.0.0 installed kept failing after the fix.** The service worker kept serving the old app, which asked for a map worker file the server no longer had, and nginx answered with the app page instead of a 404. Missing `/assets/` files are now a 404, `index.html` and `sw.js` are always revalidated, the map worker is cached together with the app that loads it, and `env-config.js` is no longer frozen by the service worker (deploy-time settings apply on the next load).
 - **The map's background worker failed to load in production ("Failed to load module script ... application/octet-stream").** nginx served MapLibre's `.mjs` worker without a JavaScript MIME type. It is now served as `text/javascript`.
 - **Basemaps failed to load in 2.0.0 (every map tile returned 500).** The tile proxy set the CARTO host after a `rewrite ... break`, which stops nginx from running the `set`, so tiles were requested from an empty host. A test now checks this ordering in `nginx.conf`.
 

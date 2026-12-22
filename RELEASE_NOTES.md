@@ -17,6 +17,7 @@
 ### 🐛 Fixes for 2.0.0 Production Deployments
 - **Basemaps returned 500 for every tile**: the nginx tile proxy set the CARTO host after a `rewrite ... break`, so tiles were requested from an empty host.
 - **Map worker failed to load** (`Failed to load module script ... application/octet-stream`): nginx now serves MapLibre's `.mjs` worker as JavaScript.
+- **Installed copies stuck on the old version**: the service worker now caches the map worker with the app that loads it, missing assets return a 404 instead of the app page, and `env-config.js` (deploy-time settings) is never frozen in the cache.
 
 ### 🧪 Release Gate & Unraid
 - **Production smoke test**: `scripts/smoke-prod.sh` runs the real production images against synthetic terrain (nginx, the `/api` proxy, elevation, ITM, coverage, a headless browser). Images are only published once it passes on amd64 and arm64.

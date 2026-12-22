@@ -79,6 +79,10 @@ echo "== App ($APP_IMAGE)"
 check "index.html is served" '[ "$(curl -s -o /dev/null -w "%{http_code}" "$base/")" = 200 ] && curl -s "$base/" | grep -q "id=\"root\""'
 check "env-config.js is generated" 'curl -s "$base/env-config.js" | grep -q "window._env_"'
 check "unknown routes fall back to the app" 'curl -s "$base/some/client/route" | grep -q "id=\"root\""'
+check "a missing /assets/ file is a 404, not the app shell" '[ "$(curl -s -o /dev/null -w "%{http_code}" "$base/assets/missing-0000.js")" = 404 ]'
+check "sw.js and index.html are revalidated (Cache-Control: no-cache)" 'curl -sI "$base/sw.js" | grep -qi "^cache-control: no-cache" && curl -sI "$base/" | grep -qi "^cache-control: no-cache"'
+check "env-config.js is never cached (no-store)" 'curl -sI "$base/env-config.js" | grep -qi "^cache-control: no-store"'
+check "service worker precaches the .mjs worker but not env-config.js" 'sw=$(curl -s "$base/sw.js"); echo "$sw" | grep -q "maplibre-gl-worker-[^\"]*\.mjs" && ! echo "$sw" | grep -q "env-config.js\",revision"'
 
 # Every built asset must come back 200 with the type browsers require:
 # module scripts are refused unless served as JavaScript, WASM streaming
