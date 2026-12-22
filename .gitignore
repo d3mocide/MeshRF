@@ -64,3 +64,6 @@ dist/
 
 # Jupyter Notebook checkpoints
 .ipynb_checkpoints/
+
+# Legacy SPLAT cache (no longer used)
+cache/
