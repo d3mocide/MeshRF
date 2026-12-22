@@ -108,8 +108,30 @@ jobs:
           echo "matrix=$MATRIX" >> $GITHUB_OUTPUT
           echo "has-changes=$HAS_CHANGES" >> $GITHUB_OUTPUT
 
+  # Release gate: run the production images together (synthetic DEM, real
+  # nginx, headless Chrome) before anything is pushed. v2.0.0 shipped with
+  # broken basemaps and a refused MapLibre worker that only showed up when
+  # the built image actually ran. Same script as locally:
+  # scripts/smoke-prod.sh.
+  smoke:
+    # Both published architectures (Oracle Cloud and Raspberry Pi hosts are
+    # arm64). The arm runner has no Chrome, so its browser check is skipped.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Smoke-test production images
+        run: scripts/smoke-prod.sh
+
   build:
-    needs: detect-changes
+    needs: [detect-changes, smoke]
     if: ${{ needs.detect-changes.outputs.has-changes == 'true' }}
     runs-on: ubuntu-latest
     permissions:
