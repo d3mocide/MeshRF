@@ -1,0 +1,17 @@
+# Build context for rf-engine/Dockerfile is the repo root; send only what it uses.
+*
+!rf-engine/
+!libmeshrf/vendor/itm/include/
+!libmeshrf/vendor/itm/src/
+!scripts/build-itm-native.sh
+rf-engine/.venv
+rf-engine/native
+rf-engine/tests
+rf-engine/.pytest_cache
+rf-engine/**/__pycache__
+rf-engine/**/*.py[cod]
+rf-engine/requirements*.in
+rf-engine/requirements-dev.txt
+rf-engine/test_optimize.json
+rf-engine/Dockerfile*
+rf-engine/.gitignore

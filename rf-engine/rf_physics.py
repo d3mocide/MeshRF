@@ -175,10 +175,15 @@ def calculate_hata_family_loss(dist_m, freq_mhz, tx_h, rx_h, environment='urban_
     return calculate_hata_loss(dist_m, freq_mhz, tx_h, rx_h, environment)
 
 
-def calculate_path_loss(dist_m, elevs, freq_mhz, tx_h, rx_h, model='bullington', environment='suburban', k_factor=1.333, clutter_height=0.0):
+def calculate_path_loss(dist_m, elevs, freq_mhz, tx_h, rx_h, model='bullington', environment='suburban', k_factor=1.333, clutter_height=0.0, itm_params=None):
     """
     Generic Path Loss Calculator.
     Dispatches to specific model implementations.
+
+    'itm' runs NTIA ITM (itm.py) over the terrain profile; itm_params can set
+    epsilon, sigma, climate, n_0, polarization, mdvar, time_pct, loc_pct,
+    sit_pct. ITM models refraction through n_0, so k_factor and
+    clutter_height do not apply to it.
     """
     dist_km = dist_m / 1000.0
     if dist_km < 0.001: return 0.0
@@ -197,8 +202,15 @@ def calculate_path_loss(dist_m, elevs, freq_mhz, tx_h, rx_h, model='bullington',
     if model == 'fspl':
         return fspl
         
-    # 3. Bullington (Terrain-Aware Diffraction)
-    if model == 'bullington' or model == 'itm' or model == 'itm_wasm':
+    # 3. Longley-Rice ITM (NTIA reference implementation). 'itm_wasm' is the
+    # browser's name for the same model.
+    if model in ('itm', 'itm_wasm'):
+        import itm
+        step_m = dist_m / (len(elevs) - 1)
+        return itm.p2p_loss(elevs, step_m, freq_mhz, tx_h, rx_h, **(itm_params or {})).loss_db
+
+    # 4. Bullington (Terrain-Aware Diffraction)
+    if model == 'bullington':
         # Bullington is Diffraction ADDED to FSPL
         diffraction = calculate_bullington_loss(dist_m, elevs, freq_mhz, tx_h, rx_h, k_factor, clutter_height)
         return fspl + diffraction

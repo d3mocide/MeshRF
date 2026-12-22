@@ -30,7 +30,9 @@ services:
       - meshrf_net
 
   rf-engine:
-    build: ./rf-engine
+    build:
+      context: .
+      dockerfile: rf-engine/Dockerfile
     container_name: rf_engine_dev
     ports:
       - "5001:5001"  # Expose to host for local dev
