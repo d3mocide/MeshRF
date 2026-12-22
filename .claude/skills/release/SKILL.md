@@ -20,10 +20,18 @@ arm64 images to `ghcr.io/d3mocide/meshrf*`.
    format (title, date, type, focus, overview bullets, link to the changelog
    and the previous release).
 5. Verify: `npm run lint && npm test && npm run build`, plus rf-engine
-   `pytest`.
+   `pytest`. Then run the release gate, `scripts/smoke-prod.sh`. It builds
+   both production images, runs them together on synthetic terrain, and
+   checks MIME types, the basemap proxy, the engine API through nginx, and
+   a headless-Chrome page load with no console errors. Do not tag if it
+   fails. CI runs the same script (`smoke` job in docker-publish.yml) and
+   publishes no image unless it passes, but run it locally first: a
+   failure after tagging means a tag with no images.
 6. Commit as `chore(release): bump version to x.y.z`, merge via PR, then
    tag on `main`: `git tag vX.Y.Z && git push origin vX.Y.Z`. Confirm with
    the user before pushing the tag, because it publishes images.
 7. `gh release create vX.Y.Z --title "MeshRF vX.Y.Z - <focus>" --notes-file RELEASE_NOTES.md`
 8. Check the Docker workflow run and confirm the new tags exist for both
-   images (`meshrf`, `meshrf-rf-engine`).
+   images (`meshrf`, `meshrf-rf-engine`). Image tags keep the `v`:
+   `ghcr.io/d3mocide/meshrf:vX.Y.Z`. Then smoke-test the published images:
+   `APP_IMAGE=ghcr.io/d3mocide/meshrf:vX.Y.Z ENGINE_IMAGE=ghcr.io/d3mocide/meshrf-rf-engine:vX.Y.Z scripts/smoke-prod.sh --no-build`.

@@ -43,10 +43,14 @@ pytest tests/ -W error::DeprecationWarning
 scripts/build-wasm.sh      # after any libmeshrf/ C++ change, then npm test
 
 docker compose -f docker-compose.dev.yml up -d --build   # full stack, hot reload
+
+scripts/smoke-prod.sh      # release gate: run the production images together
 ```
 
 Before you call a change done, run lint, tests and build for every part you
-touched. Report failures as they are; never skip or weaken a test to make
+touched. For changes to `nginx.conf`, `Dockerfile`s, `docker-entrypoint.sh`,
+`vite.config.js` or dependencies, also run `scripts/smoke-prod.sh`: the dev
+server (Vite) does not exercise nginx or the built bundle. Report failures as they are; never skip or weaken a test to make
 it pass.
 
 ## Accuracy rules
