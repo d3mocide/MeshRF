@@ -93,6 +93,15 @@ class TileManager:
         _raise_if_missing(elevs, coords)
         return elevs.tolist()
 
+    def sample_elevations(self, lats, lons):
+        """Elevations (m) as a numpy array, NaN where there is no data.
+
+        For bulk callers (viewshed) that decide per point what missing data
+        means. Everything else should use get_elevations_batch, which raises.
+        """
+        self._require_data()
+        return self.dem.sample(lats, lons)
+
     def get_interpolated_grid(self, x, y, z, size=256):
         """(size, size) elevations for Web Mercator tile z/x/y, north row first."""
         self._require_data()
