@@ -26,7 +26,8 @@ services:
     container_name: rf_engine
     environment:
       # Elevation dataset: rf-engine reads the GeoTIFF/HGT files in
-      # ./data/opentopodata/<ELEVATION_DATASET>/ at full resolution.
+      # ./data/<ELEVATION_DATASET>/ at full resolution (1.x installs with
+      # ./data/opentopodata/<ELEVATION_DATASET>/ keep working).
       # ned10m (US, 10 m) or srtm30m (global, 30 m). See OPENTOPO_GUIDE.md.
       - ELEVATION_DATASET=${ELEVATION_DATASET:-ned10m}
       # Background scan workers (Multi-Site analysis), separate processes;
@@ -36,7 +37,7 @@ services:
     command: uvicorn server:app --host 0.0.0.0 --port 5001 --log-level warning
     volumes:
       # Elevation files, read-only.
-      - ./data/opentopodata:/data:ro
+      - ./data:/data:ro
     restart: unless-stopped
     networks:
       - meshrf_net

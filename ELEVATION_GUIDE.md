@@ -10,15 +10,20 @@ from the internet.
 ```text
 meshrf/
 └── data/
-    └── opentopodata/          # folder name kept for compatibility
-        └── ned10m/            # = ELEVATION_DATASET
-            ├── USGS_13_n46w123.tif
-            ├── USGS_13_n46w122.tif
-            └── ...
+    └── ned10m/                # = ELEVATION_DATASET
+        ├── USGS_13_n46w123.tif
+        ├── USGS_13_n46w122.tif
+        └── ...
 ```
 
-The compose files mount `./data/opentopodata` read-only into the RF Engine
-at `/data`, and it reads `/data/<ELEVATION_DATASET>/` (default `ned10m`).
+The compose files mount `./data` read-only into the RF Engine at `/data`,
+and it reads `/data/<ELEVATION_DATASET>/` (default `ned10m`).
+
+**Upgrading from 1.x:** files in the old location,
+`data/opentopodata/<dataset>/`, are still found, so there is nothing to
+move. The engine logs a note suggesting the new location. To switch, move
+the folder (`mv data/opentopodata/ned10m data/ned10m`) and restart. If both
+exist, `data/<dataset>/` wins.
 Subfolders are fine; any mix of `.tif`, `.tiff`, `.hgt` and `.vrt` is read.
 
 ## 2. Getting data
@@ -30,7 +35,7 @@ Subfolders are fine; any mix of `.tif`, `.tiff`, `.hgt` and `.vrt` is read.
 - **SRTM 1 arc-second (~30 m), near-global:**
   [OpenTopography](https://opentopography.org/) or
   [USGS EarthExplorer](https://earthexplorer.usgs.gov/). Put them in
-  `data/opentopodata/srtm30m/` and set `ELEVATION_DATASET=srtm30m`.
+  `data/srtm30m/` and set `ELEVATION_DATASET=srtm30m`.
 
 For whole regions, the [meshRF Datasets Tool](https://github.com/d3mocide/meshRF-datasets-tool)
 batch-downloads from USGS.
@@ -43,7 +48,7 @@ and HGT do). Overlapping tiles, as USGS ships them, are handled.
 In `.env` (see `.env.example`):
 
 ```sh
-ELEVATION_DATASET=ned10m   # folder name under data/opentopodata/
+ELEVATION_DATASET=ned10m   # folder name under data/
 # DEM_DIR=/data/ned10m     # optional: full path inside the container
 ```
 

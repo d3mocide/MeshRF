@@ -38,7 +38,7 @@ services:
       # Source, for hot reload
       - ./rf-engine:/app
       # Elevation files, read-only
-      - ./data/opentopodata:/data:ro
+      - ./data:/data:ro
     command: ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "5001", "--reload"]
     environment:
       - ELEVATION_DATASET=${ELEVATION_DATASET:-ned10m}

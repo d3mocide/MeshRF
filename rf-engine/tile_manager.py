@@ -17,20 +17,41 @@ from errors import ElevationUnavailable
 logger = logging.getLogger(__name__)
 
 
-def default_dem_dir():
-    return os.environ.get("DEM_DIR") or os.path.join("/data", os.environ.get("ELEVATION_DATASET", "ned10m"))
+DATA_ROOT = "/data"  # ./data on the host, mounted read-only
+
+
+def dem_dir_candidates(env=os.environ, root=DATA_ROOT):
+    """Folders to look for elevation files in, in order.
+
+    DEM_DIR, if set, is the only candidate. Otherwise data/<dataset>/ (2.0
+    layout), then data/opentopodata/<dataset>/ (1.x layout, from when files
+    were served by the OpenTopoData container) so existing installs keep
+    working without moving anything.
+    """
+    if env.get("DEM_DIR"):
+        return [env["DEM_DIR"]]
+    dataset = env.get("ELEVATION_DATASET", "ned10m")
+    return [os.path.join(root, dataset), os.path.join(root, "opentopodata", dataset)]
 
 
 def build_tile_manager():
     """TileManager for this process (the API and each scan worker build their own)."""
-    dem = DemReader(default_dem_dir())
-    if not dem.available:
-        logger.error(
-            f"No elevation files found in '{dem.dem_dir}'. Every terrain request will fail "
-            "until the dataset's GeoTIFF/HGT files are there (./data/opentopodata/<dataset>/ "
-            "on the host; see ELEVATION_GUIDE.md)."
-        )
-    return TileManager(dem)
+    candidates = dem_dir_candidates(os.environ, DATA_ROOT)
+    for i, path in enumerate(candidates):
+        dem = DemReader(path)
+        if dem.available:
+            if i > 0:
+                logger.warning(
+                    f"Using elevation files from the 1.x location '{path}'. This keeps working; "
+                    f"to use the 2.0 layout, move the folder to '{candidates[0]}'."
+                )
+            return TileManager(dem)
+    logger.error(
+        f"No elevation files found in {' or '.join(repr(c) for c in candidates)}. Every terrain "
+        "request will fail until the dataset's GeoTIFF/HGT files are in ./data/<dataset>/ "
+        "on the host (see ELEVATION_GUIDE.md)."
+    )
+    return TileManager(DemReader(candidates[0]))
 
 
 class TileManager:
@@ -44,7 +65,7 @@ class TileManager:
         if not self.dem.available:
             raise ElevationUnavailable(
                 f"No elevation data is loaded (no GeoTIFF/HGT files in '{self.dem.dem_dir}'). "
-                "Put the dataset's files in ./data/opentopodata/<dataset>/ and restart rf-engine."
+                "Put the dataset's files in ./data/<dataset>/ and restart rf-engine."
             )
 
     def get_elevation(self, lat, lon):

@@ -12,7 +12,7 @@ meshRF 2.0: two containers instead of five, and terrain at the full resolution o
 ### Upgrading from 1.x
 
 1. Replace `docker-compose.yml` with the new one. It has two services, `app` and `rf-engine`.
-2. Keep your elevation files where they are, in `./data/opentopodata/<dataset>/` (for example `./data/opentopodata/ned10m/`). `rf-engine` now mounts that folder read-only and reads the files itself.
+2. Leave your elevation files where they are. `rf-engine` mounts `./data` read-only and reads the files itself. New installs put them in `./data/<dataset>/` (for example `./data/ned10m/`); the 1.x location `./data/opentopodata/<dataset>/` is still found, with a log note. To switch, move the folder: `mv data/opentopodata/ned10m data/ned10m`.
 3. `docker compose up -d --remove-orphans` removes the old `redis`, `worker` and `opentopodata` containers.
 4. Check `http://<host>/api/health`. It should report your file count; `"degraded"` means no elevation files were found. See [ELEVATION_GUIDE.md](./ELEVATION_GUIDE.md).
 

@@ -112,7 +112,7 @@ meshRF is fully containerized and easy to deploy:
    - RF Engine API: `http://localhost:5001/docs` (Swagger UI)
 
 3. **Elevation Data**:
-   Put your elevation files (GeoTIFF/HGT) in `./data/opentopodata/<dataset>/` (for example `./data/opentopodata/ned10m/`). The RF Engine reads them directly at full resolution (10 m for NED).
+   Put your elevation files (GeoTIFF/HGT) in `./data/<dataset>/` (for example `./data/ned10m/`). Upgrading from 1.x? `./data/opentopodata/<dataset>/` still works. The RF Engine reads them directly at full resolution (10 m for NED).
    👉 **[See the Elevation Guide](./ELEVATION_GUIDE.md)** for where to download them.
 
 4. **Map Basemaps**:
@@ -137,7 +137,7 @@ cp .env.example .env
 | `MAP_ZOOM`          | Initial zoom level (0-20)                                                                     | `13`                 |
 | `DEFAULT_MAP_STYLE` | Initial map theme (`dark`, `dark_green`, `light`, `topo`, `topo_dark`, `satellite`)           | `dark_green`         |
 | `DEFAULT_UNITS`     | Measurement system (`imperial` or `metric`)                                                   | `imperial`           |
-| `ELEVATION_DATASET` | Terrain dataset: the folder under `data/opentopodata/` the RF Engine reads                    | `ned10m`             |
+| `ELEVATION_DATASET` | Terrain dataset: the folder under `data/` the RF Engine reads                                 | `ned10m`             |
 | `DEM_DIR`           | Override the folder the RF Engine reads elevation files from                                  | `/data/<ELEVATION_DATASET>` |
 | `JOB_WORKERS`       | Background processes for Multi-Site scans (about one per spare CPU core)                      | `2`                  |
 | `RF_ENGINE_URL`     | Where the frontend's Nginx reaches the RF Engine. Change only if the container name differs.  | `http://rf-engine:5001` |

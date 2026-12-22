@@ -181,3 +181,34 @@ def test_http_mapping(tm, monkeypatch):
     monkeypatch.setattr(server, "tile_manager", tm)
     health = client.get("/health").json()
     assert health["status"] == "ok" and health["elevation"]["files"] == 2
+
+
+# -- where the files are looked for ---------------------------------------------
+
+def _layout(root, sub):
+    d = root.joinpath(*sub)
+    d.mkdir(parents=True)
+    write_geographic(d / "a.tif", -122.04, 45.02)
+
+
+@pytest.mark.parametrize("sub", [("ned10m",), ("opentopodata", "ned10m")], ids=["2.0", "1.x"])
+def test_finds_files_in_new_and_legacy_layout(tmp_path, monkeypatch, sub):
+    import tile_manager
+    _layout(tmp_path, sub)
+    monkeypatch.setattr(tile_manager, "DATA_ROOT", str(tmp_path))
+    monkeypatch.delenv("DEM_DIR", raising=False)
+    monkeypatch.setenv("ELEVATION_DATASET", "ned10m")
+    tm = tile_manager.build_tile_manager()
+    assert tm.status() == {"dir": str(tmp_path.joinpath(*sub)), "files": 1}
+
+
+def test_new_layout_wins_and_dem_dir_overrides(tmp_path, monkeypatch):
+    import tile_manager
+    _layout(tmp_path, ("ned10m",))
+    _layout(tmp_path, ("opentopodata", "ned10m"))
+    monkeypatch.setattr(tile_manager, "DATA_ROOT", str(tmp_path))
+    monkeypatch.setenv("ELEVATION_DATASET", "ned10m")
+    monkeypatch.delenv("DEM_DIR", raising=False)
+    assert tile_manager.build_tile_manager().status()["dir"] == str(tmp_path / "ned10m")
+    monkeypatch.setenv("DEM_DIR", str(tmp_path / "elsewhere"))
+    assert tile_manager.dem_dir_candidates() == [str(tmp_path / "elsewhere")]

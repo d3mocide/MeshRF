@@ -68,7 +68,7 @@ class DemReader:
 
     def _index(self):
         if not self.dem_dir or not os.path.isdir(self.dem_dir):
-            logger.warning(f"DEM directory '{self.dem_dir}' not found.")
+            logger.info(f"DEM directory '{self.dem_dir}' not found.")
             return
         paths = sorted(p for p in glob.glob(os.path.join(self.dem_dir, "**", "*"), recursive=True)
                        if p.lower().endswith(DEM_EXTENSIONS))

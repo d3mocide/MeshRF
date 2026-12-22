@@ -18,7 +18,7 @@ wrong number is worse than an error message.
 | Client-side models | `src/utils/math/` | FSPL, Hata/COST 231, Bullington, Fresnel, LoRa sensitivity |
 | WASM engine | `libmeshrf/` → `public/meshrf.wasm` | C++17 (NTIA ITM), Emscripten |
 | Backend | `rf-engine/` | Python 3.13, FastAPI; scans in a process pool (`jobs.py`) |
-| Elevation | `rf-engine/dem.py` | Reads GeoTIFF/HGT from `data/opentopodata/<dataset>/` (rasterio) |
+| Elevation | `rf-engine/dem.py` | Reads GeoTIFF/HGT from `data/<dataset>/` (rasterio) |
 
 Where each model runs: FSPL and Hata run in the browser. Bullington and
 server-side ITM run in `rf-engine`. Link Analysis ITM, RF Coverage and batch
@@ -117,7 +117,8 @@ Everything is pinned. Don't add a dependency when a few lines of code will do.
   and their arguments and results picklable. They report progress through
   `jobs._report`.
 - Elevation comes from GeoTIFFs in `DEM_DIR` (default
-  `/data/$ELEVATION_DATASET`, `./data/opentopodata` mounted read-only). Each
+  `/data/$ELEVATION_DATASET`, `./data` mounted read-only; falls back to the
+  1.x layout `/data/opentopodata/$ELEVATION_DATASET`). Each
   process (API and every scan worker) opens its own file handles and keeps
   a small in-memory block cache. With no files, the engine still starts
   (`/health` says `degraded`) and every terrain request fails with 422.
