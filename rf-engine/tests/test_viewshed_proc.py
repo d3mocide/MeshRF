@@ -24,7 +24,7 @@ class TestViewshedProc:
 
         # Mock rf_physics calls
         with pytest.MonkeyPatch.context() as m:
-            m.setattr("core.algorithms.calculate_viewshed",
+            m.setattr("core.viewshed_proc.calculate_viewshed",
                 lambda tm, lat, lon, h, r, rx_h, freq_mhz, resolution_m: (
                     np.zeros((10, 10)), np.zeros(10), np.zeros(10)
                 )
