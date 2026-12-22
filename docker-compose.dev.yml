@@ -37,6 +37,8 @@ services:
     # Overlay dev volumes for Python hot-reloading
     volumes:
       - ./rf-engine:/app
+      # Elevation GeoTIFFs, read directly at full resolution.
+      - ./data/opentopodata:/data:ro
       - rf_cache:/app/cache
     # Run uvicorn with reload
     command: ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "5001", "--reload"]

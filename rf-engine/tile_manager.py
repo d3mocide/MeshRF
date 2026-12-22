@@ -1,5 +1,6 @@
 import mercantile
 import numpy as np
+import scipy.ndimage
 import logging
 import os
 import threading
@@ -7,19 +8,40 @@ from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from collections import OrderedDict
 
 from cache_layer import CacheLayer
+from dem import DemReader
 from elevation_client import ElevationClient
+from errors import ElevationUnavailable
 from grid_processor import GridProcessor
 
 logger = logging.getLogger(__name__)
 
+
+def default_dem_dir():
+    return os.environ.get("DEM_DIR") or os.path.join("/data", os.environ.get("ELEVATION_DATASET", "ned10m"))
+
+
 def build_tile_manager():
-    """TileManager backed by the shared on-disk tile cache (TILE_CACHE_DIR)."""
-    return TileManager(CacheLayer(os.environ.get("TILE_CACHE_DIR", "/app/cache/tiles")))
+    """TileManager for this process.
+
+    Reads the elevation GeoTIFFs in DEM_DIR directly at full resolution. If
+    there are none, falls back to OpenTopoData (16x16 samples per zoom-12
+    tile, ~460 m spacing), cached in TILE_CACHE_DIR, and says so loudly.
+    """
+    dem = DemReader(default_dem_dir())
+    if not dem.available:
+        logger.warning(
+            "No elevation files found in DEM_DIR; falling back to OpenTopoData. "
+            "Terrain will be sampled every ~460 m, which shaves peaks and ridges "
+            "and makes link results unreliable. Mount the DEM files into rf-engine."
+        )
+        dem = None
+    return TileManager(CacheLayer(os.environ.get("TILE_CACHE_DIR", "/app/cache/tiles")), dem=dem)
 
 
 class TileManager:
-    def __init__(self, cache_layer):
-        self.zoom = 12  # Standard zoom level for 30m resolution approx
+    def __init__(self, cache_layer, dem=None):
+        self.zoom = 12  # OpenTopoData fallback: 16x16 samples per zoom-12 tile
+        self.dem = dem
 
         self.cache_layer = cache_layer
         self.elevation_client = ElevationClient() # manages its own executor
@@ -89,18 +111,7 @@ class TileManager:
         Get elevation for a specific coordinate. 
         Transparently handles caching and fetching tiles.
         """
-        # logger.info(f"Getting elevation for lat={lat}, lon={lon}")
-        tile = mercantile.tile(lon, lat, self.zoom)
-        # logger.info(f"Tile coordinates: x={tile.x}, y={tile.y}, z={self.zoom}")
-        data = self.get_tile_data(lat=lat, lon=lon)
-        
-        if data:
-            # logger.info(f"Got tile data")
-            result = GridProcessor.extract_elevation_from_tile(data, lat, lon, tile)
-            # logger.info(f"Extracted elevation: {result}")
-            return result
-        logger.warning("No tile data returned!")
-        return 0.0
+        return self.get_elevations_batch([(lat, lon)])[0]
 
     def get_elevation_profile(self, lat1, lon1, lat2, lon2, samples=50):
         """
@@ -116,14 +127,28 @@ class TileManager:
         """
         Returns a (size, size) numpy array of elevation data for the tile.
         """
+        if self.dem is not None:
+            grid = self.dem.tile_grid(x, y, z, size)
+            return _fill_from_nearest(grid, f"tile {z}/{x}/{y}")
         data = self.get_tile_data(tile_x=x, tile_y=y, zoom=z)
         return GridProcessor.get_interpolated_grid(data, size)
 
     def get_elevations_batch(self, coords):
         """
         Efficiently get elevations for a list of (lat, lon) coordinates.
-        Groups by tile and fetches required tiles in parallel.
+        Raises ElevationUnavailable if any point has no elevation data
+        (outside the DEM, a NODATA void, or the elevation service failed):
+        a made-up height would give a plausible but wrong link result.
         """
+        if not coords:
+            return []
+        if self.dem is not None:
+            lats, lons = np.asarray(coords, dtype=np.float64).T
+            elevs = self.dem.sample(lats, lons)
+            _raise_if_missing(elevs, coords)
+            return elevs.tolist()
+
+        # OpenTopoData fallback: group coordinates by tile, fetch tiles in parallel.
         # 1. Group coordinates by tile
         tile_to_coords = {}
         for lat, lon in coords:
@@ -147,8 +172,7 @@ class TileManager:
             try:
                 key, data = future.result(timeout=30)
             except (TimeoutError, Exception) as e:
-                logger.error(f"Tile fetch timed out or failed: {e}")
-                continue
+                raise ElevationUnavailable(f"Elevation service failed: {e}") from e
             tile_data_map[key] = data
             
         # 3. Extract elevations
@@ -158,11 +182,38 @@ class TileManager:
             tile_key = (tile.x, tile.y, self.zoom)
             data = tile_data_map.get(tile_key)
             
-            if data:
-                # Need mercantile Tile object for extraction logic
-                elev = GridProcessor.extract_elevation_from_tile(data, lat, lon, tile)
-                results.append(elev)
-            else:
-                results.append(0.0)
-                
+            if not data:
+                raise ElevationUnavailable(
+                    f"No elevation data for ({lat:.5f}, {lon:.5f}): the elevation service "
+                    "returned nothing for its tile."
+                )
+            results.append(GridProcessor.extract_elevation_from_tile(data, lat, lon, tile))
+
         return results
+
+
+def _raise_if_missing(elevs, coords):
+    missing = np.isnan(elevs)
+    if missing.any():
+        lat, lon = coords[int(np.argmax(missing))]
+        raise ElevationUnavailable(
+            f"No elevation data for {int(missing.sum())} of {len(coords)} points "
+            f"(first at {lat:.5f}, {lon:.5f}). The location is outside the loaded "
+            "elevation dataset or in a NODATA void."
+        )
+
+
+def _fill_from_nearest(grid, label):
+    """Fill NaN cells of a map tile from the nearest valid cell.
+
+    Terrain-RGB cannot carry "no data", and the RF coverage tool needs a full
+    tile. Raises ElevationUnavailable when the tile has no data at all.
+    """
+    missing = np.isnan(grid)
+    if not missing.any():
+        return grid
+    if missing.all():
+        raise ElevationUnavailable(f"No elevation data in {label}.")
+    _, (ri, ci) = scipy.ndimage.distance_transform_edt(missing, return_indices=True)
+    logger.warning(f"{label}: filled {int(missing.sum())}/{grid.size} NODATA cells from nearest valid neighbour.")
+    return grid[ri, ci]

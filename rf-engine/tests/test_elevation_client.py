@@ -56,7 +56,7 @@ def test_fill_uses_nearest_not_global_value():
     client.shutdown()
 
 
-def test_all_null_tile_falls_back_to_sea_level():
+def test_all_null_tile_is_unavailable_not_sea_level():
     client = _client_returning([None] * 256)
-    assert client.fetch_tile(0, 0, 1)["elevation"] == pytest.approx([0.0] * 256)
+    assert client.fetch_tile(0, 0, 1) is None
     client.shutdown()

@@ -2,6 +2,8 @@ import numpy as np
 import scipy.ndimage
 import mercantile
 
+from errors import ElevationUnavailable
+
 class GridProcessor:
     """
     Handles grid interpolation and elevation extraction logic.
@@ -14,11 +16,11 @@ class GridProcessor:
         Upscales the low-res 16x16 fetched data.
         """
         if not tile_data or 'elevation' not in tile_data:
-            return np.zeros((size, size))
+            raise ElevationUnavailable("No elevation data for this tile.")
 
         raw_elev = np.array(tile_data['elevation'])
         if raw_elev.size != 16*16:
-             return np.zeros((size, size))
+            raise ElevationUnavailable(f"Malformed elevation tile ({raw_elev.size} samples).")
 
         grid_16 = raw_elev.reshape((16, 16)).T
         grid_16 = np.flipud(grid_16)
@@ -34,11 +36,11 @@ class GridProcessor:
         Performs bilinear interpolation on the 16x16 grid to find elevation at lat, lon.
         """
         if not tile_data or 'elevation' not in tile_data:
-            return 0.0
+            raise ElevationUnavailable("No elevation data for this tile.")
 
         raw_elev = np.array(tile_data['elevation'])
         if raw_elev.size != 256:
-             return 0.0
+            raise ElevationUnavailable(f"Malformed elevation tile ({raw_elev.size} samples).")
 
         grid = raw_elev.reshape((16, 16))
 
@@ -47,7 +49,7 @@ class GridProcessor:
         lon_min, lon_max = bounds.west, bounds.east
 
         if lat_max == lat_min or lon_max == lon_min:
-            return 0.0
+            raise ValueError("Degenerate tile bounds.")
 
         u = (lat - lat_min) / (lat_max - lat_min) * 15.0
         v = (lon - lon_min) / (lon_max - lon_min) * 15.0

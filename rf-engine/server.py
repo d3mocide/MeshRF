@@ -1,11 +1,13 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 from dependencies import job_manager, limiter
+from errors import ElevationUnavailable
 from routers import analysis, elevation, tasks, optimization
 
 
@@ -18,6 +20,12 @@ async def lifespan(app):
 app = FastAPI(title="MeshRF Engine", lifespan=lifespan)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+
+@app.exception_handler(ElevationUnavailable)
+async def elevation_unavailable_handler(request: Request, exc: ElevationUnavailable):
+    # 422: the request is fine, but there is no terrain data for it.
+    return JSONResponse(status_code=422, content={"detail": str(exc), "error": "elevation_unavailable"})
 
 app.add_middleware(
     CORSMiddleware,
