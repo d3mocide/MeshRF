@@ -1,0 +1,15 @@
+# Direct runtime dependencies for rf-engine.
+# Edit this file, then regenerate the lockfile (see AGENTS.md):
+#   uv pip compile requirements.in --python-version 3.13 --generate-hashes -o requirements.txt
+fastapi
+uvicorn
+numpy
+scipy
+requests
+msgpack
+mercantile
+Pillow
+redis
+celery
+sse-starlette
+slowapi

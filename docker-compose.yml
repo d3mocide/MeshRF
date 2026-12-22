@@ -34,8 +34,6 @@ services:
       - ELEVATION_DATASET=${ELEVATION_DATASET:-ned10m}
       - REDIS_PASSWORD=${REDIS_PASSWORD:-changeme}
     command: uvicorn server:app --host 0.0.0.0 --port 5001 --log-level warning
-    volumes:
-      - ./cache:/app/cache
 
     restart: unless-stopped
     depends_on:
@@ -53,8 +51,6 @@ services:
       - ELEVATION_API_URL=http://opentopodata:5000
       - ELEVATION_DATASET=${ELEVATION_DATASET:-ned10m}
       - REDIS_PASSWORD=${REDIS_PASSWORD:-changeme}
-    volumes:
-      - ./cache:/app/cache
 
     restart: unless-stopped
     depends_on:
@@ -64,7 +60,7 @@ services:
       - meshrf_net
 
   redis:
-    image: redis:alpine
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     user: nobody
     command: redis-server --requirepass ${REDIS_PASSWORD:-changeme}
     volumes:

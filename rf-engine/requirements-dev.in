@@ -1,0 +1,6 @@
+# Test/dev dependencies, constrained to the runtime lock.
+#   uv pip compile requirements-dev.in --python-version 3.13 --generate-hashes -o requirements-dev.txt
+-c requirements.txt
+-r requirements.in
+pytest
+pip-audit

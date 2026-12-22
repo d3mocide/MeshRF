@@ -1,0 +1,48 @@
+# Keeps every pin in the repo current: npm, Python lockfiles, Docker base-image
+# digests, compose images, GitHub Actions SHAs and the opentopodata submodule.
+# Minor/patch bumps are grouped per ecosystem; majors arrive as separate PRs.
+# `cooldown` waits a week after a release before proposing it, which skips
+# most broken or compromised releases (they are usually yanked within days).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /rf-engine
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      pip-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories: [/, /rf-engine, /libmeshrf]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    ignore:
+      # Emscripten is pinned deliberately: bump by hand, then run
+      # scripts/build-wasm.sh and npm test (wasmGolden.test.js).
+      - dependency-name: emscripten/emsdk
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule: { interval: weekly }

@@ -141,15 +141,7 @@ Variability percentages are now user-selectable (see Recently Completed below). 
 
 All new fields are defaulted to the previous hardcoded values, so any caller that ignores them is unchanged -- verified against the built module: a call that never sets the new fields returns a bit-identical result to an explicit 50/50/50.
 
-**Requires a WASM rebuild.** `public/meshrf.wasm`, `libmeshrf/js/meshrf.wasm` and `libmeshrf/js/meshrf.js` are regenerated artifacts and must be rebuilt whenever `libmeshrf/` C++ changes:
-
-```sh
-docker run --rm -v "$PWD/libmeshrf":/app -w /app emscripten/emsdk:latest \
-  bash -c "mkdir -p build_wasm && cd build_wasm && emcmake cmake .. -DEMSCRIPTEN=1 && emmake make"
-cp libmeshrf/build_wasm/meshrf.js  libmeshrf/js/meshrf.js
-cp libmeshrf/build_wasm/meshrf.wasm libmeshrf/js/meshrf.wasm
-cp libmeshrf/build_wasm/meshrf.wasm public/meshrf.wasm
-```
+**Requires a WASM rebuild.** `public/meshrf.wasm`, `libmeshrf/js/meshrf.wasm` and `libmeshrf/js/meshrf.js` are regenerated artifacts and must be rebuilt whenever `libmeshrf/` C++ changes. Run `scripts/build-wasm.sh` (pinned Emscripten, reproducible), then `npm test` -- `wasmGolden.test.js` fails if the physics output moved.
 
 Measured effect on a synthetic ridge profile (915 MHz, 10 m TX / 2 m RX): 10/10/10 = 193.49 dB, 50/50/50 = 203.76 dB, 90/90/90 = 213.66 dB.
 

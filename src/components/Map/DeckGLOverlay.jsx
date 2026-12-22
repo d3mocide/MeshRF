@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useMap } from 'react-leaflet';
-import { DeckLayer } from '@deck.gl-community/leaflet';
+import { DeckOverlay } from '@deck.gl-community/leaflet';
 
 const DeckGLOverlay = ({ layers }) => {
   const map = useMap();
@@ -8,11 +8,11 @@ const DeckGLOverlay = ({ layers }) => {
 
   // Mount/unmount lifecycle only -- intentionally not keyed on `layers`.
   // Prop updates are handled by the effect below via setProps(), so that
-  // changing layers doesn't tear down and recreate the DeckLayer instance.
+  // changing layers doesn't tear down and recreate the DeckOverlay instance.
   useEffect(() => {
-    // Initialize DeckLayer
+    // Initialize DeckOverlay (named DeckLayer before @deck.gl-community/leaflet 9.4)
     if (!deckLayerRef.current) {
-      deckLayerRef.current = new DeckLayer({
+      deckLayerRef.current = new DeckOverlay({
         layers: layers
       });
       map.addLayer(deckLayerRef.current);
