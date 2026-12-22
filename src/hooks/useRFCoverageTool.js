@@ -12,6 +12,7 @@ export const useRFCoverageTool = (active) => {
     const [resultLayer, setResultLayer] = useState(null);
     const [isCalculating, setIsCalculating] = useState(false);
     const [wasmError, setWasmError] = useState(null);
+    const [analysisError, setAnalysisError] = useState(null);
     const resultLayerRef = useRef(null); // Store actual data in ref
     const [_renderVersion, setRenderVersion] = useState(0); // Trigger re-renders
     const wasmModuleRef = useRef(null);
@@ -23,8 +24,7 @@ export const useRFCoverageTool = (active) => {
         createMeshRF({
             locateFile: (path) => {
                 if (path.endsWith('.wasm')) {
-                    // Force load from public directory (cache busted if needed)
-                    return `/meshrf.wasm?v=${new Date().getTime()}`;
+                    return '/meshrf.wasm';
                 }
                 return path;
             }
@@ -81,10 +81,12 @@ export const useRFCoverageTool = (active) => {
         }
         
         if (!wasmModuleRef.current) {
+            setAnalysisError('RF calculation engine is still loading. Try again in a moment.');
             console.error('Wasm module not loaded');
             return;
         }
 
+        setAnalysisError(null);
         setIsCalculating(true);
         const Module = wasmModuleRef.current;
 
@@ -206,6 +208,7 @@ export const useRFCoverageTool = (active) => {
             
         } catch (err) {
             console.error('[RF Coverage] Error:', err);
+            setAnalysisError(err?.message || 'RF coverage calculation failed.');
         } finally {
             setIsCalculating(false);
         }
@@ -215,11 +218,13 @@ export const useRFCoverageTool = (active) => {
     useEffect(() => {
         if (!active) {
             setResultLayer(null);
+            setAnalysisError(null);
         }
     }, [active]);
 
     const clear = useCallback(() => {
         setResultLayer(null);
+        setAnalysisError(null);
         resultLayerRef.current = null;
     }, []);
 
@@ -228,7 +233,8 @@ export const useRFCoverageTool = (active) => {
         resultLayer: resultLayerRef.current || resultLayer, // Return ref value (preserves data!)
         isCalculating, 
         clear,
-        wasmError
+        wasmError,
+        error: wasmError || analysisError
     };
 };
 

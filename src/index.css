@@ -63,14 +63,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Leaflet map container */
-.leaflet-container {
-  width: 100%;
-  height: 100%;
-  background: var(--bg-canvas);
-  font-family: var(--font-sans);
-}
-
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
@@ -87,97 +79,103 @@
   background: var(--text-muted);
 }
 
-/* Dark Mode Map Filter (Invert Light Map to get Dark with Colors) */
-.dark-mode-tiles {
-  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+/* ===== MAPLIBRE GL JS CONTROLS & POPUP STYLING ===== */
+
+.maplibregl-map {
+  font-family: var(--font-sans);
+  background: var(--bg-canvas);
 }
 
-/* ===== LEAFLET CONTROLS, POPUP & TOOLTIP STYLING ===== */
+/* Lay bottom-right controls (scale bar + attribution) side-by-side along the bottom edge */
+.maplibregl-ctrl-bottom-right {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px calc(var(--safe-area-bottom) + 12px) 0;
+}
 
-.leaflet-control-attribution {
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+  float: none !important;
+  clear: none !important;
+  margin: 0 !important;
+}
+
+.maplibregl-ctrl-attrib {
   background: var(--bg-panel) !important;
   color: var(--text-muted) !important;
   backdrop-filter: blur(8px);
-  border-top-left-radius: 6px;
-  border-top: 1px solid var(--border-subtle);
-  border-left: 1px solid var(--border-subtle);
+  border-radius: 999px !important;
+  border: 1px solid var(--border-subtle) !important;
   font-size: 10px !important;
-  padding: 2px 6px !important;
+  box-shadow: var(--shadow-island);
 }
 
-.leaflet-control-attribution a {
+.maplibregl-ctrl-attrib a {
   color: var(--text-secondary) !important;
 }
 
-.leaflet-popup-content-wrapper,
-.leaflet-container .leaflet-popup-content-wrapper {
+.maplibregl-ctrl-attrib-button {
+  background-color: transparent !important;
+  filter: invert(0.6);
+}
+
+.maplibregl-ctrl-scale {
+  background: var(--bg-panel) !important;
+  backdrop-filter: blur(10px);
+  color: var(--text-secondary) !important;
+  border-color: var(--text-muted) !important;
+  border-radius: 4px;
+  font-family: var(--font-mono) !important;
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+  box-shadow: var(--shadow-island);
+}
+
+@media (max-width: 767px) {
+  .maplibregl-ctrl-bottom-right {
+    gap: 6px;
+  }
+
+  .maplibregl-ctrl-scale {
+    max-width: 82px;
+  }
+
+  /* Hide bottom-right scale & attribution while a mobile bottom sheet is open */
+  [data-mobile-sheet="open"] .maplibregl-ctrl-bottom-right {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.maplibregl-popup-content {
   background: var(--bg-panel) !important;
   backdrop-filter: blur(var(--backdrop-blur)) !important;
   -webkit-backdrop-filter: blur(var(--backdrop-blur)) !important;
   color: var(--text-primary) !important;
-  box-shadow: var(--shadow-island) !important;
   border: 1px solid var(--border-subtle) !important;
   border-radius: var(--radius-lg) !important;
-}
-
-.leaflet-popup-content,
-.leaflet-container .leaflet-popup-content {
-  margin: 10px 14px !important;
-  line-height: 1.45 !important;
-  color: var(--text-primary) !important;
-  font-size: 13px !important;
-}
-
-.leaflet-popup-tip-container {
-  display: none !important;
-}
-
-.leaflet-container a.leaflet-popup-close-button {
-  color: var(--text-muted) !important;
-  font-size: 18px;
-  font-weight: 600;
-  padding: 4px 6px 0 0;
-  right: 4px;
-  top: 4px;
-  width: 24px;
-  height: 24px;
-  transition: color 0.15s ease;
-}
-
-.leaflet-container a.leaflet-popup-close-button:hover {
-  color: var(--text-primary) !important;
-}
-
-.leaflet-tooltip,
-.leaflet-container .leaflet-tooltip {
-  background: var(--bg-panel) !important;
-  backdrop-filter: blur(var(--backdrop-blur)) !important;
-  -webkit-backdrop-filter: blur(var(--backdrop-blur)) !important;
-  border: 1px solid var(--border-strong) !important;
-  border-radius: var(--radius-sm) !important;
   box-shadow: var(--shadow-island) !important;
-  color: var(--text-primary) !important;
-  padding: 5px 9px !important;
+  padding: 10px 14px !important;
   font-size: 12px !important;
-  font-weight: 500 !important;
-  white-space: nowrap !important;
+  line-height: 1.45 !important;
 }
 
-.leaflet-tooltip-top:before,
-.leaflet-tooltip-bottom:before,
-.leaflet-tooltip-left:before,
-.leaflet-tooltip-right:before {
-  border: none !important;
+.maplibregl-popup-tip {
   display: none !important;
 }
 
-.custom-marker-icon {
-  background: none !important;
-  border: none !important;
+.maplibregl-popup-close-button {
+  color: var(--text-muted) !important;
+  font-size: 16px !important;
+  padding: 2px 6px !important;
+  right: 2px !important;
+  top: 2px !important;
 }
 
-.custom-marker-icon svg {
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+.maplibregl-popup-close-button:hover {
+  color: var(--text-primary) !important;
+  background: transparent !important;
 }
 
 /* Hide Number Input Spinners */

@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
-import L from 'leaflet';
+import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, Info, Download, RefreshCw, Trash2 } from 'lucide-react';
 import { useUI } from '../../context/UIContext';
+import { exportResults } from '../../utils/rfService';
 import OptimizationHelp from './UI/Optimization/OptimizationHelp';
 import ScoringWeights from './UI/Optimization/ScoringWeights';
 import ResultRow from './UI/Optimization/ResultRow';
@@ -17,18 +17,9 @@ const OptimizationResultsPanel = ({
   const { isMobile } = useUI();
   const [isMinimized, setIsMinimized] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
-  const panelRef = useRef(null);
-
-  useEffect(() => {
-    if (panelRef.current) {
-      L.DomEvent.disableScrollPropagation(panelRef.current);
-      L.DomEvent.disableClickPropagation(panelRef.current);
-    }
-  }, []);
 
   return (
     <div
-      ref={panelRef}
       style={{
         maxHeight: isMinimized ? '64px' : isMobile ? '84dvh' : 'calc(100dvh - 24px)',
         paddingBottom: isMobile ? 'calc(16px + var(--safe-area-bottom))' : '16px',
@@ -87,11 +78,7 @@ const OptimizationResultsPanel = ({
               <Button
                 variant="secondary"
                 size="xs"
-                onClick={() => {
-                  import('../../utils/rfService').then(({ exportResults }) => {
-                    exportResults(results, 'csv');
-                  });
-                }}
+                onClick={() => exportResults(results, 'csv')}
               >
                 <Download size={12} />
                 Export CSV
@@ -99,11 +86,7 @@ const OptimizationResultsPanel = ({
               <Button
                 variant="secondary"
                 size="xs"
-                onClick={() => {
-                  import('../../utils/rfService').then(({ exportResults }) => {
-                    exportResults(results, 'kml');
-                  });
-                }}
+                onClick={() => exportResults(results, 'kml')}
               >
                 <Download size={12} />
                 Export KML

@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 
 const NodeListTable = ({ nodes, onRemove }) => {
   return (
-    <div className="flex flex-col gap-1.5 mb-3 max-h-[180px] overflow-y-auto pr-1">
+    <div className="flex flex-col gap-1.5 mb-3 max-h-[calc(100dvh-340px)] min-h-[72px] overflow-y-auto pr-1">
       {nodes.length === 0 && (
         <div className="text-center text-ink-muted py-5 px-3 border border-dashed border-border rounded-[8px] text-xs">
           Click the map or enter coordinates to add candidate sites

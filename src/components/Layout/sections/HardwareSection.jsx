@@ -2,7 +2,7 @@ import React from 'react';
 import { useHardware } from '../../../context/HardwareContext';
 import { useUI } from '../../../context/UIContext';
 import { useEnvironment } from '../../../context/EnvironmentContext';
-import { DEVICE_PRESETS, ANTENNA_PRESETS, CABLE_TYPES } from '../../../data/presets';
+import { DEVICE_PRESETS, ANTENNA_PRESETS, CABLE_TYPES, groupPresets } from '../../../data/presets';
 import { FieldLabel, Select, Input, Slider } from '../../ui';
 
 const HardwareSection = () => {
@@ -67,10 +67,14 @@ const HardwareSection = () => {
           value={selectedDevice}
           onChange={(e) => setSelectedDevice(e.target.value)}
         >
-          {Object.values(DEVICE_PRESETS).map((device) => (
-            <option key={device.id} value={device.id}>
-              {device.name}
-            </option>
+          {groupPresets(DEVICE_PRESETS).map(([group, devices]) => (
+            <optgroup key={group} label={group}>
+              {devices.map((device) => (
+                <option key={device.id} value={device.id}>
+                  {device.name} ({device.tx_power_max} dBm)
+                </option>
+              ))}
+            </optgroup>
           ))}
         </Select>
       </div>

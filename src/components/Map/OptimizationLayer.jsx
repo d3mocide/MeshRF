@@ -1,243 +1,269 @@
-import React, { useState, useEffect } from 'react';
-import { useMapEvents, useMap, Circle, Marker } from 'react-leaflet';
-import L from 'leaflet';
+import React, { useState, useEffect, useMemo } from 'react';
+import * as turf from '@turf/turf';
 import { optimizeLocation } from '../../utils/rfService';
 import { useRF } from '../../context/RFContext';
+import { useMapLibre, useMapEvent, useMapGeoJSON, MapMarker } from './MapContext';
 import OptimizationResultsPanel from './OptimizationResultsPanel';
 import ProfileModal from './ProfileModal';
 
-// Imported Sub-components
 import ScanningOverlay from './UI/Optimization/ScanningOverlay';
 import OptimizationAlert from './UI/Optimization/OptimizationAlert';
 import OptimizationSettingsPanel from './UI/Optimization/OptimizationSettingsPanel';
 import CandidateMarkers from './UI/Optimization/CandidateMarkers';
 import HeatmapOverlay from './UI/Optimization/HeatmapOverlay';
 
+const SCAN_CIRCLE_LAYERS = [
+  {
+    id: 'meshrf-opt-circle-fill',
+    type: 'fill',
+    paint: {
+      'fill-color': '#60a5fa',
+      'fill-opacity': 0.08,
+    },
+  },
+  {
+    id: 'meshrf-opt-circle-outline',
+    type: 'line',
+    paint: {
+      'line-color': '#60a5fa',
+      'line-width': 1.5,
+      'line-dasharray': [5, 4],
+    },
+  },
+];
+
+const HOME_MARKER_HTML = `<div style="
+  width:18px;height:18px;
+  background:#60a5fa;border:2.5px solid #ffffff;
+  box-shadow:0 0 10px rgba(96,165,250,0.75);
+  transform:rotate(45deg);
+"></div>`;
+
 const OptimizationLayer = ({ active, onStateUpdate, weights }) => {
-    // Radial State
-    const [center, setCenter] = useState(null);
-    const [radiusMeters, setRadiusMeters] = useState(0);
-    
-    // Common State
-    const [ghostNodes, setGhostNodes] = useState([]);
-    const [loading, setLoading] = useState(false);
-    const [locked, setLocked] = useState(false);
-    const [notification, setNotification] = useState(null); // { message, type }
-    const [showResults, setShowResults] = useState(false);
-    const [selectedNode, setSelectedNode] = useState(null);
-    const [heatmapData, setHeatmapData] = useState([]);
-    const [showHeatmap, setShowHeatmap] = useState(true);
-    const [showSettings, setShowSettings] = useState(false);
-    
-    const map = useMap();
-    const { freq, antennaHeight, rxHeight, isMobile, kFactor, setKFactor, clutterHeight, setClutterHeight } = useRF();
+  const [center, setCenter] = useState(null);
+  const [radiusMeters, setRadiusMeters] = useState(0);
 
-    useMapEvents({
-        click(e) {
-            if (!active) return;
-            if (loading) return; 
-            if (locked || ghostNodes.length > 0) return; 
-            
-            if (!center) {
-                // First Click: Set Center
-                setCenter(e.latlng);
-                setRadiusMeters(0);
-                onStateUpdate?.({ center: e.latlng, loading: false, ghostNodes: [] });
-            } else {
-                // Second Click: Lock Radius & Scan
-                setLocked(true);
-                handleOptimize(center, radiusMeters); // pass current radius
-                onStateUpdate?.({ center, loading: true, ghostNodes: [], showResults: false });
-            }
-        },
-        mousemove(e) {
-            if (active && center && !locked && !ghostNodes.length) { 
-                 if(loading) return; 
-                 // Update radius based on mouse position
-                 const dist = center.distanceTo(e.latlng);
-                 setRadiusMeters(dist);
-            }
-        }
-    });
+  const [ghostNodes, setGhostNodes] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [notification, setNotification] = useState(null);
+  const [showResults, setShowResults] = useState(false);
+  const [selectedNode, setSelectedNode] = useState(null);
+  const [heatmapData, setHeatmapData] = useState([]);
+  const [showHeatmap, setShowHeatmap] = useState(true);
+  const [showSettings, setShowSettings] = useState(false);
 
-    const handleOptimize = async (scanCenter, scanRadius) => {
-        if (!scanCenter || scanRadius < 100) return; // Min 100m radius
-        
-        setLoading(true);
-        
-        // Convert Center/Radius to Bounding Box for Backend
-        // 1 deg Lat ~= 111km. 1 deg Lon ~= 111km * cos(lat)
-        const r_km = scanRadius / 1000.0;
-        const lat_deg = r_km / 111.0;
-        const lon_deg = r_km / (111.0 * Math.cos(scanCenter.lat * (Math.PI / 180.0)));
-        
-        const min_lat = scanCenter.lat - lat_deg;
-        const max_lat = scanCenter.lat + lat_deg;
-        const min_lon = scanCenter.lng - lon_deg;
-        const max_lon = scanCenter.lng + lon_deg;
-        
-        const bounds = L.latLngBounds([min_lat, min_lon], [max_lat, max_lon]);
-        
-        let finalGhostNodes = ghostNodes; 
+  const { map } = useMapLibre();
+  const {
+    freq,
+    antennaHeight,
+    rxHeight,
+    isMobile,
+    kFactor,
+    setKFactor,
+    clutterHeight,
+    setClutterHeight,
+  } = useRF();
 
-        // Create "Home" node from center point
-        const homeNode = {
-            lat: scanCenter.lat,
-            lon: scanCenter.lng,
-            height: rxHeight
-        };
+  const handleOptimize = async (scanCenter, scanRadius) => {
+    if (!scanCenter || scanRadius < 100) return;
 
-        try {
-            const result = await optimizeLocation(bounds, freq, antennaHeight, rxHeight, weights, kFactor, clutterHeight, [homeNode]);
-            if (result.status === 'success') {
-                // Filter results to actually be inside the circle
-                const filtered = result.locations.filter(loc => {
-                    const d = map.distance([loc.lat, loc.lon], scanCenter);
-                    return d <= scanRadius * 1.05; // 5% tolerance
-                });
-                
-                setGhostNodes(filtered);
-                if (result.heatmap) setHeatmapData(result.heatmap);
-                finalGhostNodes = filtered; 
-                setShowResults(true); 
-            } else {
-                setNotification({ message: result.message || "Scan failed.", type: 'error' });
-                setLocked(false); 
-            }
-        } catch (err) {
-            console.error(err);
-            setNotification({ message: "Scan failed. Please try again.", type: 'error' });
-            setLocked(false); 
-        } finally {
-            setLoading(false);
-            onStateUpdate?.({ center: scanCenter, loading: false, ghostNodes: finalGhostNodes, showResults: true }); 
-        }
-    };
-    
-    // Helper to trigger rescan from UI (Slider)
-    const handleRecalculate = () => {
-        if(center && radiusMeters) {
-            handleOptimize(center, radiusMeters);
-        }
+    setLoading(true);
+
+    const rKm = scanRadius / 1000.0;
+    const latDeg = rKm / 111.0;
+    const lonDeg = rKm / (111.0 * Math.cos((scanCenter.lat * Math.PI) / 180.0));
+
+    const bounds = {
+      getSouth: () => scanCenter.lat - latDeg,
+      getNorth: () => scanCenter.lat + latDeg,
+      getWest: () => scanCenter.lng - lonDeg,
+      getEast: () => scanCenter.lng + lonDeg,
     };
 
-    const reset = () => {
-        setCenter(null);
-        setRadiusMeters(0);
-        setGhostNodes([]);
-        setHeatmapData([]);
+    let finalGhostNodes = ghostNodes;
+
+    const homeNode = {
+      lat: scanCenter.lat,
+      lon: scanCenter.lng,
+      height: rxHeight,
+    };
+
+    try {
+      const result = await optimizeLocation(
+        bounds,
+        freq,
+        antennaHeight,
+        rxHeight,
+        weights,
+        kFactor,
+        clutterHeight,
+        [homeNode]
+      );
+      if (result.status === 'success') {
+        const filtered = result.locations.filter((loc) => {
+          const dMeters =
+            turf.distance([loc.lon, loc.lat], [scanCenter.lng, scanCenter.lat], {
+              units: 'kilometers',
+            }) * 1000;
+          return dMeters <= scanRadius * 1.05;
+        });
+
+        setGhostNodes(filtered);
+        if (result.heatmap) setHeatmapData(result.heatmap);
+        finalGhostNodes = filtered;
+        setShowResults(true);
+      } else {
+        setNotification({ message: result.message || 'Scan failed.', type: 'error' });
         setLocked(false);
-        setNotification(null);
-        setShowResults(false);
-        onStateUpdate?.({ center: null, loading: false, ghostNodes: [], showResults: false });
+      }
+    } catch (err) {
+      console.error(err);
+      setNotification({ message: 'Scan failed. Please try again.', type: 'error' });
+      setLocked(false);
+    } finally {
+      setLoading(false);
+      onStateUpdate?.({
+        center: scanCenter,
+        loading: false,
+        ghostNodes: finalGhostNodes,
+        showResults: true,
+      });
     }
+  };
 
-    // Reset when deactivated. Intentionally excludes `reset` from deps -- it's
-    // a plain function recreated every render, so depending on it would fire
-    // this effect (and its state resets) on every render instead of only when
-    // `active` flips to false.
-    useEffect(() => {
-        if (!active) reset();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [active]);
+  useMapEvent(
+    'click',
+    (e) => {
+      if (!active || loading || locked || ghostNodes.length > 0) return;
+      const pt = { lat: e.lngLat.lat, lng: e.lngLat.lng };
 
-    if (!active && !ghostNodes.length) return null;
+      if (!center) {
+        setCenter(pt);
+        setRadiusMeters(0);
+        onStateUpdate?.({ center: pt, loading: false, ghostNodes: [] });
+      } else {
+        setLocked(true);
+        handleOptimize(center, radiusMeters);
+        onStateUpdate?.({ center, loading: true, ghostNodes: [], showResults: false });
+      }
+    },
+    active
+  );
 
-    return (
-        <>
-            {/* Visuals: Center, Radius, Line */}
-            {center && (
-                <>
-                    {/* Home/TX Marker */}
-                    <Marker 
-                        position={center}
-                        icon={L.divIcon({ 
-                            className: 'home-icon', 
-                            html: `<div style="width: 20px; height: 20px; background: #00f2ff; border: 2px solid white; box-shadow: 0 0 10px #00f2ff; transform: rotate(45deg);"></div>`, 
-                            iconSize: [20, 20], 
-                            iconAnchor: [10, 10] 
-                        })}
-                    />
-                    
-                    {/* The Scan Circle */}
-                    <Circle 
-                        center={center}
-                        radius={radiusMeters}
-                        pathOptions={{ 
-                            color: '#00f2ff', 
-                            weight: 1, 
-                            dashArray: locked ? null : '5,5', 
-                            fillOpacity: 0.05,
-                            fillColor: '#00f2ff'
-                        }}
-                    />
-                </>
-            )}
+  useMapEvent(
+    'mousemove',
+    (e) => {
+      if (!active || !center || locked || ghostNodes.length > 0 || loading) return;
+      const distMeters =
+        turf.distance([center.lng, center.lat], [e.lngLat.lng, e.lngLat.lat], {
+          units: 'kilometers',
+        }) * 1000;
+      setRadiusMeters(distMeters);
+    },
+    active && !!center && !locked
+  );
 
-            {/* Heatmap Overlay */}
-            <HeatmapOverlay
-                heatmapData={heatmapData}
-                showHeatmap={showHeatmap}
-                center={center}
-                radiusMeters={radiusMeters}
-            />
+  const handleRecalculate = () => {
+    if (center && radiusMeters) {
+      handleOptimize(center, radiusMeters);
+    }
+  };
 
-            {/* Ghost Nodes */}
-            <CandidateMarkers
-                ghostNodes={ghostNodes}
-                setSelectedNode={setSelectedNode}
-            />
-            
-            {/* Loading Overlay */}
-            {loading && <ScanningOverlay />}
+  const reset = () => {
+    setCenter(null);
+    setRadiusMeters(0);
+    setGhostNodes([]);
+    setHeatmapData([]);
+    setLocked(false);
+    setNotification(null);
+    setShowResults(false);
+    onStateUpdate?.({ center: null, loading: false, ghostNodes: [], showResults: false });
+  };
 
-            {/* Success/Error Overlay */}
-            <OptimizationAlert
-                notification={notification}
-                setNotification={setNotification}
-                setShowResults={setShowResults}
-            />
-            
-            {/* Results Panel */}
-            {showResults && ghostNodes.length > 0 && (
-                <OptimizationResultsPanel
-                    results={ghostNodes}
-                    weights={weights}
-                    onCenter={(node) => {
-                        if (map) map.flyTo([node.lat, node.lon], 16, { duration: 1.5 });
-                    }}
-                    onReset={reset}
-                    onRecalculate={handleRecalculate}
-                />
-            )}
+  useEffect(() => {
+    if (!active) reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
 
-             {/* Profile Modal */}
-            {selectedNode && center && (
-                <ProfileModal
-                    tx={{ lat: center.lat, lon: center.lng, height: antennaHeight }}
-                    rx={{ lat: selectedNode.lat, lon: selectedNode.lon, height: rxHeight }}
-                    context={{ freq }}
-                    onClose={() => setSelectedNode(null)}
-                />
-            )}
-            
-            {/* Advanced Settings & Legend */}
-            <OptimizationSettingsPanel
-                active={active}
-                ghostNodes={ghostNodes}
-                isMobile={isMobile}
-                showSettings={showSettings}
-                setShowSettings={setShowSettings}
-                locked={locked}
-                radiusMeters={radiusMeters}
-                setRadiusMeters={setRadiusMeters}
-                handleRecalculate={handleRecalculate}
-                kFactor={kFactor} setKFactor={setKFactor}
-                clutterHeight={clutterHeight} setClutterHeight={setClutterHeight}
-                showHeatmap={showHeatmap} setShowHeatmap={setShowHeatmap}
-            />
-        </>
-    );
+  const circleGeoJSON = useMemo(() => {
+    if ((!active && !ghostNodes.length) || !center || radiusMeters < 10) {
+      return { type: 'FeatureCollection', features: [] };
+    }
+    const circle = turf.circle([center.lng, center.lat], radiusMeters / 1000, {
+      steps: 72,
+      units: 'kilometers',
+    });
+    return { type: 'FeatureCollection', features: [circle] };
+  }, [active, ghostNodes.length, center, radiusMeters]);
+
+  useMapGeoJSON('meshrf-opt-circle', circleGeoJSON, SCAN_CIRCLE_LAYERS);
+
+  if (!active && !ghostNodes.length) return null;
+
+  return (
+    <>
+      {center && (
+        <MapMarker lat={center.lat} lng={center.lng} html={HOME_MARKER_HTML} />
+      )}
+
+      <HeatmapOverlay
+        heatmapData={heatmapData}
+        showHeatmap={showHeatmap}
+        center={center}
+        radiusMeters={radiusMeters}
+      />
+
+      <CandidateMarkers ghostNodes={ghostNodes} setSelectedNode={setSelectedNode} />
+
+      {loading && <ScanningOverlay />}
+
+      <OptimizationAlert
+        notification={notification}
+        setNotification={setNotification}
+        setShowResults={setShowResults}
+      />
+
+      {showResults && ghostNodes.length > 0 && (
+        <OptimizationResultsPanel
+          results={ghostNodes}
+          weights={weights}
+          onCenter={(node) => {
+            if (map) map.flyTo({ center: [node.lon, node.lat], zoom: 15.5, duration: 1200 });
+          }}
+          onReset={reset}
+          onRecalculate={handleRecalculate}
+        />
+      )}
+
+      {selectedNode && center && (
+        <ProfileModal
+          tx={{ lat: center.lat, lon: center.lng, height: antennaHeight }}
+          rx={{ lat: selectedNode.lat, lon: selectedNode.lon, height: rxHeight }}
+          context={{ freq }}
+          onClose={() => setSelectedNode(null)}
+        />
+      )}
+
+      <OptimizationSettingsPanel
+        active={active}
+        ghostNodes={ghostNodes}
+        isMobile={isMobile}
+        showSettings={showSettings}
+        setShowSettings={setShowSettings}
+        locked={locked}
+        radiusMeters={radiusMeters}
+        setRadiusMeters={setRadiusMeters}
+        handleRecalculate={handleRecalculate}
+        kFactor={kFactor}
+        setKFactor={setKFactor}
+        clutterHeight={clutterHeight}
+        setClutterHeight={setClutterHeight}
+        showHeatmap={showHeatmap}
+        setShowHeatmap={setShowHeatmap}
+      />
+    </>
+  );
 };
 
 export default OptimizationLayer;

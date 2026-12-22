@@ -1,6 +1,5 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import L from 'leaflet';
 import { Info, AlertTriangle, Loader2 } from 'lucide-react';
 import LinkProfileChart from './LinkProfileChart';
 import { calculateBullingtonDiffraction, getHataValidity } from '../../utils/rfMath';
@@ -30,13 +29,6 @@ const LinkAnalysisPanel = ({
   const [isMinimized, setIsMinimized] = useState(false);
   const [showModelHelp, setShowModelHelp] = useState(false);
   const panelRef = useRef(null);
-
-  useEffect(() => {
-    if (panelRef.current) {
-      L.DomEvent.disableClickPropagation(panelRef.current);
-      L.DomEvent.disableScrollPropagation(panelRef.current);
-    }
-  }, [nodes.length]);
 
   if (nodes.length !== 2) return null;
 

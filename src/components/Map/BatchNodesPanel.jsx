@@ -1,5 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
-import L from 'leaflet';
+import React, { useState, useEffect } from 'react';
 import { ChevronDown, ChevronUp, Info, Trash2, X } from 'lucide-react';
 import { useUI } from '../../context/UIContext';
 import BatchNodesList from './UI/BatchNodesList';
@@ -16,26 +15,17 @@ const BatchNodesPanel = ({
   const { isMobile, sidebarIsOpen } = useUI();
   const [isMinimized, setIsMinimized] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
-  const panelRef = useRef(null);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (forceMinimized) setIsMinimized(true);
   }, [forceMinimized]);
 
-  useEffect(() => {
-    const panel = panelRef.current;
-    if (!panel) return;
-    L.DomEvent.disableClickPropagation(panel);
-    L.DomEvent.disableScrollPropagation(panel);
-  }, []);
-
   const leftOffsetClass = !isMobile && sidebarIsOpen ? 'left-[324px]' : 'left-3';
 
   if (isMinimized) {
     return (
       <div
-        ref={panelRef}
         data-batch-panel="true"
         onWheel={(e) => e.stopPropagation()}
         style={{
@@ -58,7 +48,6 @@ const BatchNodesPanel = ({
 
   return (
     <div
-      ref={panelRef}
       data-batch-panel="true"
       onWheel={(e) => e.stopPropagation()}
       style={{

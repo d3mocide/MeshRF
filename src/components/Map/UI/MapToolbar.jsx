@@ -115,7 +115,12 @@ const MapToolbar = ({
       style={{ top: 'calc(var(--safe-area-top) + 12px)' }}
     >
       {/* Row 1: Expand Dock Button (when closed) + Tool Switcher */}
-      <div className="flex items-center gap-2 max-w-full pointer-events-auto">
+      <div
+        className={[
+          'flex items-center gap-2 pointer-events-auto',
+          isMobile ? 'w-full' : 'max-w-full',
+        ].join(' ')}
+      >
         {(!sidebarIsOpen || isMobile) && (
           <button
             type="button"
@@ -139,7 +144,10 @@ const MapToolbar = ({
         <div
           role="toolbar"
           aria-label="RF Analysis Tools"
-          className="flex items-center gap-1 p-1 rounded-[10px] bg-panel backdrop-blur-md border border-border shadow-island overflow-x-auto no-scrollbar max-w-full"
+          className={[
+            'flex items-center gap-1 p-1 rounded-[10px] bg-panel backdrop-blur-md border border-border shadow-island overflow-x-auto no-scrollbar',
+            isMobile ? 'flex-1 min-w-0' : 'max-w-full',
+          ].join(' ')}
         >
           {TOOLS.map((tool) => {
             const active = toolMode === tool.id;
@@ -152,7 +160,8 @@ const MapToolbar = ({
                 title={`${tool.fullLabel} (${tool.keyHint})`}
                 onClick={() => toggleMode(tool.id)}
                 className={[
-                  'h-7 px-2.5 rounded-[7px] inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer select-none',
+                  'h-7 px-2.5 rounded-[7px] inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer select-none',
+                  isMobile ? 'flex-auto' : 'shrink-0',
                   active
                     ? 'bg-accent text-accent-fg shadow-xs'
                     : 'text-ink-secondary hover:text-ink hover:bg-surface',
@@ -167,10 +176,18 @@ const MapToolbar = ({
       </div>
 
       {/* Row 2: Search / Coordinate Jump + Contextual Tool Actions */}
-      <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+      <div
+        className={[
+          'flex flex-wrap items-center gap-1.5 pointer-events-auto',
+          isMobile ? 'w-full' : '',
+        ].join(' ')}
+      >
         <form
           onSubmit={handleSearchSubmit}
-          className="relative flex items-center w-[210px] sm:w-[235px]"
+          className={[
+            'relative flex items-center',
+            isMobile ? 'flex-1 min-w-[140px]' : 'w-[210px] sm:w-[235px]',
+          ].join(' ')}
         >
           {searching ? (
             <Loader2

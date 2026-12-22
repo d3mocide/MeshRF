@@ -1,21 +1,37 @@
 import React from 'react';
-import { useMap } from 'react-leaflet';
+import { useMapLibre } from '../MapContext';
 import BatchNodesPanel from '../BatchNodesPanel';
 
-// Wrapper component to access map instance for BatchNodesPanel
-const BatchNodesPanelWrapper = ({ nodes, selectedNodes, onClear, onNodeSelect, forceMinimized = false }) => {
-  const map = useMap();
-  
+const BatchNodesPanelWrapper = ({
+  nodes,
+  selectedNodes,
+  onClear,
+  onNodeSelect,
+  forceMinimized = false,
+}) => {
+  const { map } = useMapLibre();
+
   const handleCenter = (node) => {
-    map.flyTo([node.lat, node.lng], 15, { duration: 1.5 });
+    if (map) {
+      map.flyTo({ center: [node.lng, node.lat], zoom: 14.5, duration: 1200 });
+    }
   };
 
   const handleNodeSelect = (node) => {
     handleCenter(node);
     if (onNodeSelect) onNodeSelect(node);
   };
-  
-  return <BatchNodesPanel nodes={nodes} selectedNodes={selectedNodes} onCenter={handleCenter} onClear={onClear} onNodeSelect={handleNodeSelect} forceMinimized={forceMinimized} />;
+
+  return (
+    <BatchNodesPanel
+      nodes={nodes}
+      selectedNodes={selectedNodes}
+      onCenter={handleCenter}
+      onClear={onClear}
+      onNodeSelect={handleNodeSelect}
+      forceMinimized={forceMinimized}
+    />
+  );
 };
 
 export default BatchNodesPanelWrapper;

@@ -1,5 +1,4 @@
-import React, { useRef, useEffect } from 'react';
-import L from 'leaflet';
+import React from 'react';
 import { SlidersHorizontal, ChevronDown, ChevronUp } from 'lucide-react';
 import { useUI } from '../../../../context/UIContext';
 import { FieldLabel, Slider } from '../../../ui';
@@ -18,14 +17,6 @@ const OptimizationSettingsPanel = ({
   setShowHeatmap,
 }) => {
   const { sidebarIsOpen, units } = useUI();
-  const settingsRef = useRef(null);
-
-  useEffect(() => {
-    if (settingsRef.current) {
-      L.DomEvent.disableClickPropagation(settingsRef.current);
-      L.DomEvent.disableScrollPropagation(settingsRef.current);
-    }
-  });
 
   if (!active && !ghostNodes.length) return null;
 
@@ -38,7 +29,6 @@ const OptimizationSettingsPanel = ({
 
   return (
     <div
-      ref={settingsRef}
       style={{
         bottom: isMobile ? 'auto' : 'calc(var(--safe-area-bottom) + 52px)',
         top: isMobile ? 'calc(var(--safe-area-top) + 104px)' : 'auto',

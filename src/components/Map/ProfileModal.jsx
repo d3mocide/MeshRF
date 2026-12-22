@@ -1,5 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
-import L from 'leaflet';
+import React, { useEffect, useState } from 'react';
 import { X, Loader2, AlertCircle } from 'lucide-react';
 import { useUI } from '../../context/UIContext';
 import ProfileChart from '../Common/ProfileChart';
@@ -10,13 +9,8 @@ const ProfileModal = ({ tx, rx, context, onClose }) => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  const modalRef = useRef(null);
 
   useEffect(() => {
-    if (modalRef.current) {
-      L.DomEvent.disableScrollPropagation(modalRef.current);
-      L.DomEvent.disableClickPropagation(modalRef.current);
-    }
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
     };
@@ -62,15 +56,14 @@ const ProfileModal = ({ tx, rx, context, onClose }) => {
 
   return (
     <div
-      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-label="Candidate Link Profile"
-      onClickCapture={onClose}
+      onClick={onClose}
       className="fixed inset-0 z-[800] bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
     >
       <div
-        onClickCapture={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
         style={{ animation: 'meshrf-fade 0.15s ease-out' }}
         className="w-full max-w-[760px] rounded-[14px] bg-panel-solid border border-border shadow-popover p-5 text-ink space-y-4"
       >

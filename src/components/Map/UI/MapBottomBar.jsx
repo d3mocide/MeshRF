@@ -1,21 +1,16 @@
 import React from 'react';
-import { Layers } from 'lucide-react';
+import { Layers, Mountain } from 'lucide-react';
 import { useUI } from '../../../context/UIContext';
-
-const BASEMAP_OPTIONS = [
-  { id: 'dark', label: 'Dark Matter' },
-  { id: 'dark_green', label: 'Dark (Parks)' },
-  { id: 'light', label: 'Light' },
-  { id: 'topo', label: 'Topography' },
-  { id: 'topo_dark', label: 'Dark Topo' },
-  { id: 'satellite', label: 'Satellite' },
-];
+import { BASEMAP_OPTIONS } from '../mapStyles';
 
 const MapBottomBar = ({
   cursorCoords,
   toolMode,
   showRFLegend = false,
   showViewshedLegend = false,
+  showViewshedShadows = false,
+  showHillshade = true,
+  onToggleHillshade,
   hideOnMobile = false,
 }) => {
   const { sidebarIsOpen, isMobile, mapStyle, setMapStyle } = useUI();
@@ -32,7 +27,7 @@ const MapBottomBar = ({
       ].join(' ')}
       style={{ bottom: 'calc(var(--safe-area-bottom) + 12px)' }}
     >
-      {/* Basemap Picker + Cursor Coordinates */}
+      {/* Basemap Picker + Hillshade Toggle + Cursor Coordinates */}
       <div className="pointer-events-auto inline-flex items-center gap-2 h-8 px-2.5 rounded-[8px] bg-panel backdrop-blur-md border border-border shadow-island text-xs text-ink-secondary">
         <div className="inline-flex items-center gap-1.5">
           <Layers size={13} className="text-ink-muted shrink-0" />
@@ -50,6 +45,24 @@ const MapBottomBar = ({
           </select>
         </div>
 
+        <span className="h-3.5 w-px bg-border" aria-hidden="true" />
+
+        <button
+          type="button"
+          onClick={onToggleHillshade}
+          aria-pressed={showHillshade}
+          title="Toggle DEM terrain hillshade"
+          className={[
+            'inline-flex items-center gap-1 text-[11px] font-semibold px-1.5 py-0.5 rounded-[5px] transition-colors cursor-pointer',
+            showHillshade
+              ? 'bg-accent-soft text-accent'
+              : 'text-ink-muted hover:text-ink',
+          ].join(' ')}
+        >
+          <Mountain size={12} />
+          <span>Relief</span>
+        </button>
+
         {!isMobile && cursorCoords && (
           <>
             <span className="h-3.5 w-px bg-border" aria-hidden="true" />
@@ -64,13 +77,13 @@ const MapBottomBar = ({
       {toolMode === 'rf_coverage' && showRFLegend && (
         <div className="pointer-events-auto inline-flex items-center gap-2 h-8 px-2.5 rounded-[8px] bg-panel backdrop-blur-md border border-border shadow-island text-[11px] text-ink-secondary">
           <span className="text-ink-muted font-medium">Margin:</span>
-          <span className="font-mono text-[10px]">&lt;0</span>
+          <span className="font-mono text-[10px]">−8</span>
           <div
             aria-hidden="true"
             className="w-20 h-2 rounded-full"
             style={{
               background:
-                'linear-gradient(90deg, #6400ff 0%, #ff7800 30%, #ffff00 55%, #64ff00 78%, #00ff41 100%)',
+                'linear-gradient(90deg, #9333ea 0%, #f97316 28%, #facc15 55%, #84cc16 78%, #22c55e 100%)',
             }}
           />
           <span className="font-mono text-[10px]">+20 dB</span>
@@ -84,10 +97,12 @@ const MapBottomBar = ({
             <span className="w-2.5 h-2.5 rounded-full bg-[#22c55e] inline-block" />
             Visible (LOS)
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#6b21a8] inline-block" />
-            Obstructed
-          </span>
+          {showViewshedShadows && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#7c3aed] inline-block" />
+              Obstructed
+            </span>
+          )}
         </div>
       )}
     </div>

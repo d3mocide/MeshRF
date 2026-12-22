@@ -1,10 +1,10 @@
 # meshRF 📡 v1.17.1
 
-A professional-grade RF propagation and link analysis tool designed for LoRa Mesh networks (Meshtastic, Reticulum, Sidewinder). Built with **React**, **Leaflet**, and a high-fidelity physics core combining a **Python Geodetic Engine** with **High-Performance WASM Modules**.
+A professional-grade RF propagation and link analysis tool designed for LoRa Mesh networks (Meshtastic, Reticulum, Sidewinder). Built with **React**, **MapLibre GL JS (3D Terrain)**, **Tailwind CSS**, and a high-fidelity physics core combining a **Python Geodetic Engine** with **High-Performance WASM Modules**.
 
 meshRF is designed for **mission-critical availability**. It operates with **zero external API dependencies** for elevation data, serving high-resolution terrain data directly from self-hosted containers. Map tiles are still fetched from external providers (CARTO and Esri); full offline basemap support is on the roadmap.
 
-![Link Analysis Demo](./public/meshrf-preview-1.7.3.png)
+![Link Analysis 3D Demo](./public/meshrf-preview-2.0.png)
 
 ## ✨ Core Pillars
 

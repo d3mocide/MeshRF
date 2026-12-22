@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import CollapsibleSection from './CollapsibleSection';
 import { useRadio } from '../../../context/RadioContext';
-import { RADIO_PRESETS } from '../../../data/presets';
+import { RADIO_PRESETS, groupPresets } from '../../../data/presets';
 import { FieldLabel, Select, Input } from '../../ui';
 
 const LoRaBandSection = () => {
@@ -36,10 +36,14 @@ const LoRaBandSection = () => {
           if (e.target.value === 'CUSTOM') setIsOpen(true);
         }}
       >
-        {Object.values(RADIO_PRESETS).map((preset) => (
-          <option key={preset.id} value={preset.id}>
-            {preset.name}
-          </option>
+        {groupPresets(RADIO_PRESETS).map(([group, presets]) => (
+          <optgroup key={group} label={group}>
+            {presets.map((preset) => (
+              <option key={preset.id} value={preset.id}>
+                {preset.name}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </Select>
     </div>
