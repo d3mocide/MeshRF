@@ -71,3 +71,6 @@ libmeshrf/Makefile
 libmeshrf/cmake_install.cmake
 libmeshrf/CMakeCache.txt
 libmeshrf/CMakeFiles/
+
+# Agent local settings
+.claude/settings.local.json

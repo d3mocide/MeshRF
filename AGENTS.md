@@ -1,0 +1,140 @@
+# AGENTS.md
+
+Instructions for AI coding agents (Claude Code, Gemini, Codex, Cursor, etc.)
+working on meshRF. `CLAUDE.md` and `GEMINI.md` import this file. Keep it the
+single source of truth and keep it short: write down only what an agent can't
+easily learn from the code.
+
+## What this is
+
+meshRF is an RF propagation and link-planning tool for LoRa mesh networks
+(Meshtastic, Reticulum). People use its numbers to decide where to put
+hardware on hilltops, so **accuracy matters more than features**. A plausible
+wrong number is worse than an error message.
+
+| Part | Path | Stack |
+| --- | --- | --- |
+| Frontend | `src/` | React 19, Leaflet, deck.gl, Vite 8, Vitest |
+| Client-side models | `src/utils/math/` | FSPL, Hata/COST 231, Bullington, Fresnel, LoRa sensitivity |
+| WASM engine | `libmeshrf/` → `public/meshrf.wasm` | C++17 (NTIA ITM), Emscripten |
+| Backend | `rf-engine/` | Python 3.13, FastAPI, Celery + Redis |
+| Elevation | `opentopodata/` (git submodule) | Our fork of Open Topo Data (see `opentopodata/FORK.md`) |
+
+Where each model runs: FSPL and Hata run in the browser. Bullington and
+server-side ITM run in `rf-engine`. Link Analysis ITM, RF Coverage and batch
+ITM run in WASM.
+
+## Commands
+
+```sh
+npm ci                     # install (Node >= 22.12, see .nvmrc)
+npm run lint               # ESLint; must report 0 errors
+npm test                   # Vitest, includes the WASM golden-value test
+npm run build
+
+cd rf-engine
+uv venv && uv pip sync requirements-dev.txt
+pytest tests/ -W error::DeprecationWarning
+
+scripts/build-wasm.sh      # after any libmeshrf/ C++ change, then npm test
+
+docker compose -f docker-compose.dev.yml up -d --build   # full stack, hot reload
+```
+
+Before you call a change done, run lint, tests and build for every part you
+touched. Report failures as they are; never skip or weaken a test to make
+it pass.
+
+## Accuracy rules
+
+- **Physics changes need reference values.** When you add or change a model,
+  include a test against a hand-computed or published case (ITU-R, the NTIA
+  ITM reference, datasheets) and cite the source in a comment. See
+  `src/utils/__tests__/hata.test.js` for the pattern.
+- **Python and JS must agree.** Hata/COST 231 and FSPL are implemented in
+  both `rf-engine/rf_physics.py` and `src/utils/math/`. Change both, and keep
+  them matching to 4 decimal places. The FSPL constant is `32.45`
+  (ITU-R P.525-4, d in km, f in MHz) everywhere.
+- **Do not regenerate the WASM golden fixture to make a test pass.**
+  `src/utils/__tests__/wasmGolden.test.js` exists to catch unintended drift
+  (compiler bumps, refactors). Regenerate it
+  (`node scripts/generate-wasm-golden.mjs`) only for an intended physics
+  change, and explain the numeric change in the commit message.
+- **Units:** distances in m (km only inside FSPL/Hata formulas), frequency in
+  MHz, power in dBm, gains in dBi, losses in dB. Put the unit in any new
+  variable name where it's ambiguous (`dist_m`, `freq_mhz`).
+- **Missing elevation is not zero.** OpenTopoData returns `null` for NODATA
+  and out-of-coverage points. Handle it explicitly (see
+  `rf-engine/elevation_client.py`) and never let it silently become 0 m
+  inland.
+- Model validity ranges matter (for example, Hata is defined for 150-2000
+  MHz and 1-20 km). Warn the user rather than extrapolating silently.
+
+## Dependencies
+
+Everything is pinned. Don't add a dependency when a few lines of code will do.
+
+- **npm:** exact versions (`.npmrc` has `save-exact=true`). Commit
+  `package-lock.json`. Use `npm ci`, not `npm install`, in Docker and CI.
+- **Python (`rf-engine/`):** edit `requirements.in` (or `requirements-dev.in`),
+  then regenerate the hashed lockfiles:
+  ```sh
+  uv pip compile requirements.in --python-version 3.13 --generate-hashes -o requirements.txt
+  uv pip compile requirements-dev.in --python-version 3.13 --generate-hashes -o requirements-dev.txt
+  ```
+  Never hand-edit `requirements*.txt`.
+- **Docker base images** are pinned by digest (`image:tag@sha256:...`), and
+  GitHub Actions by commit SHA with the tag in a comment. Dependabot proposes
+  bumps for both; keep the comment in sync.
+- **Emscripten** is pinned in `scripts/build-wasm.sh` and
+  `libmeshrf/Dockerfile.wasm`. Bump it deliberately, rebuild, and confirm the
+  golden test still passes.
+- Python version: Dockerfile base image and `.github/workflows/ci.yml` must
+  match (currently 3.13).
+- CI runs `npm audit --omit=dev` and `pip-audit`. If you ignore an advisory,
+  say why next to the ignore and when to remove it.
+
+## Generated files: don't edit by hand
+
+`public/meshrf.wasm`, `libmeshrf/js/meshrf.{js,wasm}` (built by
+`scripts/build-wasm.sh`), `package-lock.json`, `rf-engine/requirements*.txt`,
+`src/utils/__tests__/fixtures/wasm-golden.json`.
+
+## Configuration and secrets
+
+- `VITE_*` variables are inlined into the bundle at **build** time, so they
+  can't configure the published Docker image. Deploy-time settings go
+  through `docker-entrypoint.sh` → `window._env_` → `src/utils/runtimeConfig.js`.
+- Secrets never reach the browser. `CARTO_API_KEY` is added server-side by the
+  Nginx / Vite basemap proxy. Never prefix a secret with `VITE_`.
+- `data/` (elevation tiles, many GB) and `.env` are gitignored. Never commit
+  them.
+
+## Git and docs
+
+- Branch from `main` and open a PR. CI must be green.
+- Conventional commits (`fix(rf-engine): ...`, `feat(ui): ...`,
+  `build(deps): ...`). The body says *why*, plus how you verified it.
+- Add user-visible changes to `CHANGELOG.md` under `[Unreleased]`. Update the
+  matching guide in `Documentation/` when tool behaviour changes.
+- `opentopodata/` is a submodule. Commit changes inside it to the fork
+  (`d3mocide/opentopodata`), never to upstream, then bump the pointer here.
+
+## Known debt (don't make it worse)
+
+- `react-hooks/set-state-in-effect` and `react-hooks/refs` are downgraded to
+  warnings (7 existing hits in the RF coverage / viewshed hooks). Don't add
+  new ones. Fixing the existing ones is a welcome, separate change.
+- Open items from `Documentation/rf-simulator-audit.md` (BUG-1 to BUG-4,
+  FEAT-1 to FEAT-3) are still unfixed.
+- `nginx.conf` resolves `rf-engine` at startup, so the app container exits if
+  the backend isn't resolvable yet.
+
+## Procedures
+
+Step-by-step skills live in `.claude/skills/` and are plain Markdown that any
+agent can follow:
+
+- `.claude/skills/rebuild-wasm/SKILL.md`: change and rebuild the C++ engine
+- `.claude/skills/update-deps/SKILL.md`: update and re-verify dependencies
+- `.claude/skills/release/SKILL.md`: cut a release

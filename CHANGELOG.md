@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- **Production npm audit: 12 findings → 0.** Every high-severity finding came through `@deck.gl/geo-layers` (3D Tiles / glTF / texture loaders), which the app never imported; it and the also-unused `geotiff` were removed.
+- **OpenTopoData fork: 20 advisories across 10 packages → 0** (werkzeug, urllib3, requests, flask and others in the request path). See `opentopodata/FORK.md`.
+- `rf-engine` moved off Python 3.9, which stopped receiving security fixes in October 2025.
+- Docker base images pinned by digest, GitHub Actions pinned to commit SHAs, Python installs verified against hashed lockfiles, and published images carry SBOM and provenance attestations.
+
+### Fixed
+
+- **Tiles containing NODATA elevation failed entirely.** OpenTopoData returns `null` for DEM voids, open water and points outside the dataset; `rf-engine` passed `None` through and then crashed on it. Null samples are now filled from the nearest valid sample in the tile, or 0 m for a tile with no data at all, and logged.
+- **OpenTopoData interpolation next to NODATA.** On newer GDAL, bilinear/cubic interpolation silently produced estimates from partial pixel sets near voids and coastlines. The fork now consistently returns NODATA when any input pixel is NODATA, matching upstream's tests.
+- **UI-only changes never republished the app image.** The publish workflow's change filter missed `.jsx`, `.css`, `.wasm`, `nginx.conf` and `docker-entrypoint.sh`.
+- Backend CI failed on every run because GitHub runners no longer provide Python 3.9.
+
+### Changed
+
+- **rf-engine**: Python 3.13 (Debian trixie). Dependencies are locked with hashes via `uv` (`requirements.in` → `requirements.txt`). Unused system packages (SPLAT!, GDAL, compilers, BLAS) were dropped, and the container runs as a non-root user. Path-loss and link-analysis output is bit-identical to the previous image across 14,833 test values.
+- **Frontend**: Vite 8 (Rolldown), Vitest 5, deck.gl 9.4, lucide-react 1, react-chartjs-2 6 and other current releases, all pinned to exact versions. Node ≥ 22.12 (`.nvmrc`: 24). ESLint stays on 9.x until `eslint-plugin-react` supports 10.
+- **WASM build** pinned to Emscripten 7.0.5 and made reproducible (`scripts/build-wasm.sh`). The rebuilt engine is bit-identical in output to the previous binary across 123,264 ITM / coverage / viewshed values.
+- **OpenTopoData fork**: Python 3.13, rasterio 1.5 (GDAL 3.12), numpy 2. Synced with upstream.
+- Redis pinned to `redis:8-alpine`. The unused `./cache` volume was removed from both compose files.
+- Dependabot now covers npm, pip, Docker images, compose, GitHub Actions and the opentopodata submodule, with a 7-day cooldown.
+
+### Added
+
+- `wasmGolden.test.js`: 72 ITM cases, RF coverage and viewshed checked against captured values (±0.001 dB), so a compiler bump or refactor that changes the physics fails CI.
+- `AGENTS.md` (with `CLAUDE.md` / `GEMINI.md` importing it) and skills for rebuilding the WASM engine, updating dependencies and cutting releases.
+
 ## [1.17.1] - 2026-09-13
 
 ### Added
