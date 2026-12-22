@@ -12,6 +12,13 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # eslint-plugin-react 7.x does not support ESLint 10 yet; revisit when
+      # it does (npm view eslint-plugin-react peerDependencies).
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: pip
     directory: /rf-engine
@@ -29,6 +36,16 @@ updates:
       # Emscripten is pinned deliberately: bump by hand, then run
       # scripts/build-wasm.sh and npm test (wasmGolden.test.js).
       - dependency-name: emscripten/emsdk
+      # Runtime versions are chosen, not chased: Node stays on an LTS line
+      # (odd majors are never LTS), nginx on the stable branch (odd minors are
+      # mainline), Python must match CI. Dependabot still refreshes the
+      # digest within the pinned tag, which is how security patches arrive.
+      - dependency-name: node
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: nginx
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: docker-compose
     directory: /

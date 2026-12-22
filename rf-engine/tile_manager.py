@@ -1,6 +1,7 @@
 import mercantile
 import numpy as np
 import logging
+import os
 import threading
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from collections import OrderedDict
@@ -11,12 +12,16 @@ from grid_processor import GridProcessor
 
 logger = logging.getLogger(__name__)
 
+def build_tile_manager():
+    """TileManager backed by the shared on-disk tile cache (TILE_CACHE_DIR)."""
+    return TileManager(CacheLayer(os.environ.get("TILE_CACHE_DIR", "/app/cache/tiles")))
+
+
 class TileManager:
-    def __init__(self, redis_client):
+    def __init__(self, cache_layer):
         self.zoom = 12  # Standard zoom level for 30m resolution approx
-        
-        # New Components
-        self.cache_layer = CacheLayer(redis_client)
+
+        self.cache_layer = cache_layer
         self.elevation_client = ElevationClient() # manages its own executor
         
         # Executor for parallel tile retrieval (Cache/API coordination)

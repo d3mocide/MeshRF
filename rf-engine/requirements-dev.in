@@ -4,3 +4,4 @@
 -r requirements.in
 pytest
 pip-audit
+httpx2

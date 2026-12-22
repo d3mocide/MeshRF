@@ -57,6 +57,28 @@ fi
 # not crash-loop here.
 mkdir -p /var/cache/nginx/basemaps 2>/dev/null || true
 
+# Backend location. Defaults to the compose service name; override when the
+# rf-engine container is named differently (e.g. Unraid). It is substituted
+# into the nginx config, so accept only scheme://host[:port].
+: "${RF_ENGINE_URL:=http://rf-engine:5001}"
+if ! printf '%s' "$RF_ENGINE_URL" | grep -Eq '^https?://[A-Za-z0-9._-]+(:[0-9]{1,5})?$'; then
+    echo "meshRF: RF_ENGINE_URL must look like http://host:port (got '$RF_ENGINE_URL')." >&2
+    exit 1
+fi
+
+# DNS resolver for nginx's per-request upstream lookups: the container's own
+# nameserver (Docker's embedded DNS on user-defined networks, the host's on the
+# default bridge). IPv6 addresses need brackets in nginx syntax.
+if [ -z "${NGINX_RESOLVER:-}" ]; then
+    NGINX_RESOLVER=$(awk '/^nameserver/ { print $2; exit }' /etc/resolv.conf 2>/dev/null)
+    : "${NGINX_RESOLVER:=127.0.0.11}"
+    case "$NGINX_RESOLVER" in *:*) NGINX_RESOLVER="[$NGINX_RESOLVER]" ;; esac
+fi
+if ! printf '%s' "$NGINX_RESOLVER" | grep -Eq '^[][A-Za-z0-9.:_ -]+$'; then
+    echo "meshRF: invalid NGINX_RESOLVER '$NGINX_RESOLVER'." >&2
+    exit 1
+fi
+
 # Substitute with sed rather than envsubst: sed is part of busybox and so is
 # guaranteed present, whereas envsubst comes from gettext and is not something
 # we can rely on being installed in the base image. A missing binary here would
@@ -65,8 +87,10 @@ mkdir -p /var/cache/nginx/basemaps 2>/dev/null || true
 # Escape the characters sed treats specially in a replacement -- a backslash, an
 # `&` (which would expand to the whole match), and the `|` delimiter -- so that
 # an API key containing any of them still renders correctly.
-escaped_query=$(printf '%s' "$CARTO_TILE_QUERY" | sed -e 's/[\\&|]/\\&/g')
-sed 's|${CARTO_TILE_QUERY}|'"$escaped_query"'|g' \
+sed_escape() { printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'; }
+sed -e 's|${CARTO_TILE_QUERY}|'"$(sed_escape "$CARTO_TILE_QUERY")"'|g' \
+    -e 's|${NGINX_RESOLVER}|'"$(sed_escape "$NGINX_RESOLVER")"'|g' \
+    -e 's|${RF_ENGINE_URL}|'"$(sed_escape "$RF_ENGINE_URL")"'|g' \
     < /etc/nginx/templates/default.conf.template \
     > /etc/nginx/conf.d/default.conf
 chmod 600 /etc/nginx/conf.d/default.conf

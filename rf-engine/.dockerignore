@@ -7,3 +7,4 @@ requirements-dev.txt
 vulture_report.txt
 test_optimize.json
 .venv/
+cache/

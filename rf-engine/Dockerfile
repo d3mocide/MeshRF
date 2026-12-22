@@ -1,4 +1,5 @@
-# rf-engine: FastAPI app (uvicorn) and Celery worker share this image.
+# rf-engine: FastAPI app (uvicorn). Background scans run in a process pool
+# inside this container (jobs.py) -- no separate worker or Redis.
 #
 # Every dependency ships manylinux wheels for amd64 and arm64, so no compiler
 # or system libraries are needed. Base image is pinned by digest; Dependabot
@@ -18,7 +19,10 @@ RUN pip install --require-hashes --only-binary=:all: -r requirements.txt
 
 COPY . .
 
-RUN useradd --system --uid 10001 --no-create-home meshrf
+# /app/cache holds the elevation tile cache. Created here and owned by the
+# runtime user so a fresh named volume mounted on it inherits that ownership.
+RUN useradd --system --uid 10001 --no-create-home meshrf && \
+    mkdir -p /app/cache/tiles && chown -R meshrf /app/cache
 USER meshrf
 
 EXPOSE 5001

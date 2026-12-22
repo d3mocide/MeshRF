@@ -30,7 +30,7 @@ class NodeCollection(BaseModel):
 
 class CoverageResult(BaseModel):
     node_id: str
-    viewshed_id: str # Redis key for bitmap
+    viewshed_id: str # cache key for bitmap
     coverage_area_km2: float
     population_covered: Optional[int] = 0
 

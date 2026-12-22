@@ -44,7 +44,7 @@ def _node_color(index, total):
 def process_batch_viewshed(nodes_data, options, tile_manager, update_state_callback=None):
     """
     Core processing logic for batch viewshed calculation.
-    Separated from Celery task for testability and clean architecture.
+    Runs in a jobs.py worker process; kept free of job plumbing for testability.
     """
     logger.info(f"Processing batch viewshed for {len(nodes_data)} nodes")
 

@@ -48,9 +48,9 @@ Currently the RF coverage tool is hardwired to WASM ITM. Add a model dispatch in
 
 ### P4-1: Server-Side ITM via itmlogic
 
-`itmlogic` was previously listed in `requirements.txt` but never imported, so it was dropped as a dead dependency (2026-07). Re-add it when this is implemented as a true Python ITM fallback for server-side batch processing and environments where WASM isn't available. Enables Celery workers to run ITM asynchronously.
+`itmlogic` was previously listed in `requirements.txt` but never imported, so it was dropped as a dead dependency (2026-07). Re-add it when this is implemented as a true Python ITM fallback for server-side batch processing and environments where WASM isn't available. Would let the engine's background job pool (`rf-engine/jobs.py`) run ITM asynchronously.
 
-**Files:** `rf-engine/rf_physics.py`, `rf-engine/tasks/`
+**Files:** `rf-engine/rf_physics.py`, `rf-engine/jobs.py`
 
 ### P4-3: Clutter / Land-Use Integration
 

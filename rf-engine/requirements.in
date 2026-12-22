@@ -9,7 +9,5 @@ requests
 msgpack
 mercantile
 Pillow
-redis
-celery
 sse-starlette
 slowapi
