@@ -52,6 +52,21 @@ describe('nginx.conf', () => {
     expect(types).toBeGreaterThan(include);
   });
 
+  it('returns 404 for a missing hashed asset instead of the app shell', () => {
+    // A page still running an older bundle (service worker cache) requests
+    // asset hashes that are gone. With the SPA fallback it got index.html
+    // and a misleading MIME-type error; it must get a 404.
+    const assets = blocks.find((b) => /^location\s+\/assets\/\s*{/.test(b.header));
+    expect(assets, 'no `location /assets/` block').toBeDefined();
+    expect(assets.body).toContain('try_files $uri =404;');
+  });
+
+  it('never lets HTTP caches keep the service worker or runtime config', () => {
+    const exact = (path) => blocks.find((b) => b.header.startsWith(`location = ${path} `));
+    expect(exact('/sw.js')?.body).toContain('add_header Cache-Control "no-cache";');
+    expect(exact('/env-config.js')?.body).toContain('add_header Cache-Control "no-store";');
+  });
+
   it.each(blocks.map((b) => [b.header, b]))(
     'sets every proxy_pass variable before any `rewrite ... break` (%s)',
     (_header, block) => {

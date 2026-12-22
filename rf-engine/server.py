@@ -8,11 +8,13 @@ from slowapi.errors import RateLimitExceeded
 
 from dependencies import job_manager, limiter, tile_manager
 from errors import ElevationUnavailable
-from routers import analysis, coverage, elevation, tasks, optimization
+from registry import registry as node_registry
+from routers import analysis, coverage, elevation, tasks, optimization, registry
 
 
 @asynccontextmanager
 async def lifespan(app):
+    node_registry.warm()  # no-op unless NODE_REGISTRIES is set
     yield
     job_manager.shutdown()
 
@@ -38,6 +40,7 @@ app.add_middleware(
 # Include Routers
 app.include_router(analysis.router)
 app.include_router(coverage.router)
+app.include_router(registry.router)
 app.include_router(elevation.router)
 app.include_router(tasks.router)
 app.include_router(optimization.router)

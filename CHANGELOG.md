@@ -7,14 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-21
+
+Public node overlay, plus the fixes for 2.0.0's production map.
+
 ### Fixed
 
+- **Browsers that had 2.0.0 installed kept failing after the fix.** The service worker kept serving the old app, which asked for a map worker file the server no longer had, and nginx answered with the app page instead of a 404. Missing `/assets/` files are now a 404, `index.html` and `sw.js` are always revalidated, the map worker is cached together with the app that loads it, and `env-config.js` is no longer frozen by the service worker (deploy-time settings apply on the next load).
 - **The map's background worker failed to load in production ("Failed to load module script ... application/octet-stream").** nginx served MapLibre's `.mjs` worker without a JavaScript MIME type. It is now served as `text/javascript`.
 - **Basemaps failed to load in 2.0.0 (every map tile returned 500).** The tile proxy set the CARTO host after a `rewrite ... break`, which stops nginx from running the `set`, so tiles were requested from an empty host. A test now checks this ordering in `nginx.conf`.
 
 ### Added
 
 - **Unraid templates** for both containers, with a setup guide (`unraid/`).
+- **Public node overlay (backend).** `GET /nodes/registry` returns public MeshCore and Meshtastic (meshmap.net) nodes for the map area, with position uncertainty and last-heard time. Off unless `NODE_REGISTRIES` is set, since it is the only feature that contacts the internet. Defaults to infrastructure nodes heard in the last 30 days. See [Documentation/node-registry.md](./Documentation/node-registry.md).
+- **Public node overlay (UI).** Adds a map toolbar toggle (shown only for enabled registry sources) with source/type/age filters, debounced & padded viewport reloading under the 30 req/min limit, per-node position uncertainty circles, last-heard timestamps, on-map source attribution, plain-text rendering of stranger-authored names, and "Use as Node A/B" link placement that prompts for antenna height AGL.
+- **Release gate.** `scripts/smoke-prod.sh` runs the production images (nginx, the `/api` proxy, ITM, coverage, a headless browser) against synthetic terrain. Images are only published after it passes on amd64 and arm64; it would have caught both 2.0.0 map bugs.
+
+### Changed
+
+- The sidebar version badge now comes from `package.json` instead of being hardcoded.
 
 ## [2.0.0] - 2026-12-21
 

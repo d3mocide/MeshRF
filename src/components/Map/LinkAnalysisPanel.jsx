@@ -132,6 +132,21 @@ const LinkAnalysisPanel = ({
         margin={margin}
       />
 
+      {!isMinimized && (nodes[0]?.name || nodes[1]?.name) && (
+        <div className="mb-2.5 px-2.5 py-1.5 rounded-[7px] bg-surface/60 border border-border flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-secondary shrink-0">
+          <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
+            <span className="w-2 h-2 rounded-full bg-good shrink-0" />
+            <span className="font-semibold text-ink shrink-0">A:</span>
+            <span className="truncate">{nodes[0]?.name || 'Custom point'}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
+            <span className="w-2 h-2 rounded-full bg-bad shrink-0" />
+            <span className="font-semibold text-ink shrink-0">B:</span>
+            <span className="truncate">{nodes[1]?.name || 'Custom point'}</span>
+          </span>
+        </div>
+      )}
+
       {!isMinimized && (
         <>
           {/* Desktop bottom-left resize corner */}

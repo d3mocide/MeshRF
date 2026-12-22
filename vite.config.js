@@ -78,7 +78,19 @@ export default defineConfig(({ mode }) => {
           ]
         },
         workbox: {
+          // Precache the MapLibre worker (.mjs) with the bundle that loads it:
+          // left to the network, a page running a cached older bundle asks
+          // for a worker hash the server no longer has.
+          globPatterns: ['**/*.{js,mjs,css,html,wasm}'],
+          // env-config.js is written at container start from the deploy's
+          // environment, so a build-time precache revision can't track it.
+          globIgnores: ['env-config.js'],
           runtimeCaching: [
+            {
+              urlPattern: ({ url }) => url.pathname === '/env-config.js',
+              handler: 'NetworkFirst',
+              options: { cacheName: 'env-config' }
+            },
             {
               urlPattern: ({ url }) => url.pathname.startsWith('/api'),
               handler: 'NetworkOnly',

@@ -27,6 +27,7 @@ import {
 import { useLinkTool } from './hooks/useLinkTool';
 import { useViewshedTool } from '../../hooks/useViewshedTool';
 import { useRFCoverageTool } from '../../hooks/useRFCoverageTool';
+import { useNodeRegistry } from '../../hooks/useNodeRegistry';
 import { useMapEventHandlers } from './hooks/useMapEventHandlers';
 
 // Layers & Managers
@@ -34,6 +35,7 @@ import LinkLayerManager from './layers/LinkLayerManager';
 import ViewshedLayerManager from './layers/ViewshedLayerManager';
 import CoverageLayerManager from './layers/CoverageLayerManager';
 import OptimizationLayerManager from './layers/OptimizationLayerManager';
+import RegistryLayerManager from './layers/RegistryLayerManager';
 
 // Controls & UI
 import LocateControl from './Controls/LocateControl';
@@ -43,6 +45,10 @@ import GuidanceOverlays from './UI/GuidanceOverlays';
 import SiteAnalysisPanel from './UI/SiteAnalysisPanel';
 import SiteAnalysisResultsPanel from './UI/SiteAnalysisResultsPanel';
 import BatchNodesPanelWrapper from './Controls/BatchNodesPanelWrapper';
+import RegistryOverlayControl from './UI/RegistryOverlayControl';
+import RegistryNodeCard from './UI/RegistryNodeCard';
+import RegistryHeightModal from './UI/RegistryHeightModal';
+import { useToast } from '../ui';
 
 // Runtime config
 import { getRuntimeNumber } from '../../utils/runtimeConfig';
@@ -144,6 +150,13 @@ const MapComponent = () => {
 
   const [cursorCoords, setCursorCoords] = useState(null);
   const [hoveredRF, setHoveredRF] = useState(null);
+  const [pendingRegistryPlacement, setPendingRegistryPlacement] = useState(null);
+
+  const { toast } = useToast();
+
+  // Public Node Registry Overlay
+  const registry = useNodeRegistry(map);
+  const { setSelectedNode: setRegistrySelectedNode } = registry;
 
   // Viewshed State
   const [viewshedObserver, setViewshedObserver] = useState(null);
@@ -197,6 +210,7 @@ const MapComponent = () => {
     budget,
     distance,
     handleNodeSelect,
+    setNodeEndpoint,
     reset: resetLinkTool,
   } = useLinkTool();
 
@@ -395,12 +409,39 @@ const MapComponent = () => {
 
   const rfContextFacade = useRF();
 
+  const handleUseRegistryNode = useCallback((slot, node) => {
+    setPendingRegistryPlacement({ slot, node });
+  }, []);
+
+  const handleConfirmRegistryHeight = useCallback(
+    (heightMeters) => {
+      if (!pendingRegistryPlacement) return;
+      const { slot, node } = pendingRegistryPlacement;
+      setNodeEndpoint(slot, node, heightMeters);
+      setToolMode('link');
+      setPendingRegistryPlacement(null);
+      setRegistrySelectedNode(null);
+
+      const heightLabel =
+        units === 'imperial'
+          ? `${(heightMeters * 3.28084).toFixed(0)} ft`
+          : `${heightMeters.toFixed(1)} m`;
+      toast({
+        type: 'success',
+        title: `Node ${slot} (${slot === 'A' ? 'TX' : 'RX'}) Set`,
+        message: `${node.name || 'Registry node'} placed at ${heightLabel} AGL.`,
+      });
+    },
+    [pendingRegistryPlacement, setNodeEndpoint, setToolMode, setRegistrySelectedNode, units, toast]
+  );
+
   const hasActiveMobileSheet =
     (toolMode === 'link' && nodes.length === 2) ||
     toolMode === 'viewshed' ||
     toolMode === 'rf_coverage' ||
     toolMode === 'optimize' ||
-    showAnalysisResults;
+    showAnalysisResults ||
+    !!registry.selectedNode;
 
   return (
     <MapContext.Provider value={mapContextValue}>
@@ -436,6 +477,24 @@ const MapComponent = () => {
             />
 
             <LocateControl />
+
+            <RegistryLayerManager
+              active={registry.overlayEnabled}
+              nodes={registry.nodes}
+              selectedNode={registry.selectedNode}
+              onSelectNode={registry.setSelectedNode}
+            />
+
+            {registry.overlayEnabled && registry.selectedNode && (
+              <RegistryNodeCard
+                node={registry.selectedNode}
+                enabledSources={registry.enabledSources}
+                units={units}
+                isMobile={isMobile}
+                onClose={() => registry.setSelectedNode(null)}
+                onUseAsNode={handleUseRegistryNode}
+              />
+            )}
 
             <LinkLayerManager
               active={toolMode === 'link'}
@@ -598,6 +657,27 @@ const MapComponent = () => {
             setHoveredRF(null);
             clearRFCoverage();
           }}
+          registryControl={
+            registry.hasEnabledSources ? (
+              <RegistryOverlayControl
+                enabledSources={registry.enabledSources}
+                overlayEnabled={registry.overlayEnabled}
+                onToggleOverlay={registry.toggleOverlay}
+                activeSourceIds={registry.activeSourceIds}
+                onToggleSource={registry.toggleSource}
+                infraOnly={registry.infraOnly}
+                onSetInfraOnly={registry.setInfraOnly}
+                maxAgeDays={registry.maxAgeDays}
+                onSetMaxAgeDays={registry.setMaxAgeDays}
+                nodeCount={registry.nodes.length}
+                truncated={registry.truncated}
+                sourcesStatus={registry.sourcesStatus}
+                loading={registry.loading}
+                error={registry.error}
+                onRefresh={registry.refreshNow}
+              />
+            ) : null
+          }
         />
 
         <MapBottomBar
@@ -608,6 +688,7 @@ const MapComponent = () => {
           showViewshedShadows={showViewshedShadows}
           showHillshade={showHillshade}
           onToggleHillshade={() => setShowHillshade((prev) => !prev)}
+          registryAttributions={registry.visibleAttributions}
           hideOnMobile={hasActiveMobileSheet}
         />
 
@@ -629,6 +710,16 @@ const MapComponent = () => {
           rfHelp={rfHelp}
           setRFHelp={setRFHelp}
         />
+
+        {pendingRegistryPlacement && (
+          <RegistryHeightModal
+            node={pendingRegistryPlacement.node}
+            slot={pendingRegistryPlacement.slot}
+            units={units}
+            onCancel={() => setPendingRegistryPlacement(null)}
+            onConfirm={handleConfirmRegistryHeight}
+          />
+        )}
 
         {/* Site Analysis Results Panel */}
         {showAnalysisResults && simResults && simResults.length > 0 && (

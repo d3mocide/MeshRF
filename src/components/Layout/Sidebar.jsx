@@ -17,6 +17,10 @@ import { useUI } from '../../context/UIContext';
 import { useHardware } from '../../context/HardwareContext';
 import { useRadio } from '../../context/RadioContext';
 import { Button, SegmentedControl } from '../ui';
+import { version as appVersion } from '../../../package.json';
+
+// Badge shows major.minor ("2.1") from package.json, so it follows releases.
+const VERSION_BADGE = appVersion.split('.').slice(0, 2).join('.');
 
 const Sidebar = () => {
   const {
@@ -88,7 +92,7 @@ const Sidebar = () => {
             <img src="/icon.svg" alt="" className="w-5 h-5" />
             <span className="text-sm font-bold tracking-tight text-ink">meshRF</span>
             <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded-full bg-accent-soft text-accent">
-              2.0
+              {VERSION_BADGE}
             </span>
           </div>
 

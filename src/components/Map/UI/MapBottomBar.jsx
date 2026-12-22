@@ -11,6 +11,7 @@ const MapBottomBar = ({
   showViewshedShadows = false,
   showHillshade = true,
   onToggleHillshade,
+  registryAttributions = [],
   hideOnMobile = false,
 }) => {
   const { sidebarIsOpen, isMobile, mapStyle, setMapStyle } = useUI();
@@ -103,6 +104,19 @@ const MapBottomBar = ({
               Obstructed
             </span>
           )}
+        </div>
+      )}
+
+      {/* Public Node Registry Source Credits (shown while their nodes are visible) */}
+      {registryAttributions.length > 0 && (
+        <div
+          aria-label="Public node registry attribution"
+          className="pointer-events-auto inline-flex items-center gap-1.5 min-h-8 max-w-[min(92vw,520px)] px-2.5 py-1 rounded-[8px] bg-panel backdrop-blur-md border border-border shadow-island text-[11px] text-ink-muted"
+        >
+          <span className="font-semibold text-ink-secondary shrink-0">Nodes:</span>
+          <span className="truncate" title={registryAttributions.join(' · ')}>
+            {registryAttributions.join(' · ')}
+          </span>
         </div>
       )}
     </div>
