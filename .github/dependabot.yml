@@ -1,15 +1,29 @@
 # Keeps every pin in the repo current: npm, Python lockfiles, Docker base-image
-# digests, compose images, GitHub Actions SHAs and the opentopodata submodule.
-# Minor/patch bumps are grouped per ecosystem; majors arrive as separate PRs.
-# `cooldown` waits a week after a release before proposing it, which skips
-# most broken or compromised releases (they are usually yanked within days).
+# digests, GitHub Actions SHAs and the opentopodata submodule.
+#
+# Tuned for low noise on a small project:
+# - Routine updates are monthly and grouped (about one PR per ecosystem).
+#   Security updates ignore the schedule and arrive as soon as an advisory is
+#   published, grouped per ecosystem too.
+# - `cooldown` waits a week after a release before proposing it, which skips
+#   most broken or compromised releases (they are usually yanked within days).
+# - Runtime versions (Node, nginx, Python, Emscripten, ESLint majors) are
+#   chosen deliberately; see the ignore rules.
+# The compose files only reference meshRF's own images, so there is no
+# docker-compose entry.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     cooldown: { default-days: 7 }
+    open-pull-requests-limit: 3
+    commit-message: { prefix: build, prefix-development: build, include: scope }
+    labels: [dependencies]
     groups:
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
       npm-minor-patch:
         update-types: [minor, patch]
     ignore:
@@ -22,16 +36,28 @@ updates:
 
   - package-ecosystem: pip
     directory: /rf-engine
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     cooldown: { default-days: 7 }
+    open-pull-requests-limit: 3
+    commit-message: { prefix: build, include: scope }
+    labels: [dependencies]
     groups:
+      pip-security:
+        applies-to: security-updates
+        patterns: ["*"]
       pip-minor-patch:
         update-types: [minor, patch]
 
   - package-ecosystem: docker
     directories: [/, /rf-engine, /libmeshrf]
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     cooldown: { default-days: 7 }
+    commit-message: { prefix: build, include: scope }
+    labels: [dependencies]
+    groups:
+      # Digest refreshes for every Dockerfile in one PR.
+      base-images:
+        patterns: ["*"]
     ignore:
       # Emscripten is pinned deliberately: bump by hand, then run
       # scripts/build-wasm.sh and npm test (wasmGolden.test.js).
@@ -46,20 +72,23 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: python
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
-
-  - package-ecosystem: docker-compose
-    directory: /
-    schedule: { interval: weekly }
-    cooldown: { default-days: 7 }
+      - dependency-name: gcc
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     cooldown: { default-days: 7 }
+    commit-message: { prefix: ci }
+    labels: [dependencies]
     groups:
       actions:
         patterns: ["*"]
 
+  # Weekly so merged fork changes (d3mocide/opentopodata master) flow in
+  # promptly; this only opens a PR when the fork's master moves.
   - package-ecosystem: gitsubmodule
     directory: /
     schedule: { interval: weekly }
+    commit-message: { prefix: build, include: scope }
+    labels: [dependencies]

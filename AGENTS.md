@@ -86,6 +86,11 @@ Everything is pinned. Don't add a dependency when a few lines of code will do.
 - **Docker base images** are pinned by digest (`image:tag@sha256:...`), and
   GitHub Actions by commit SHA with the tag in a comment. Dependabot proposes
   bumps for both; keep the comment in sync.
+- **Dependabot** (`.github/dependabot.yml`) runs monthly and grouped;
+  security updates come immediately. It ignores Node/nginx/Python version
+  moves (digest refreshes only), Emscripten, and ESLint majors on purpose.
+  Change those by hand, and update the ignore comment when the reason goes
+  away.
 - **Emscripten** is pinned in `scripts/build-wasm.sh` and
   `libmeshrf/Dockerfile.wasm`. Bump it deliberately, rebuild, and confirm the
   golden test still passes.
