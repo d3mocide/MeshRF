@@ -3,6 +3,7 @@ import requests
 import numpy as np
 import logging
 import mercantile
+from scipy import ndimage
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from requests.adapters import HTTPAdapter
 
@@ -63,7 +64,10 @@ class ElevationClient:
                 if response.status_code == 200:
                     data = response.json()
                     if data.get('status') == 'OK' and 'results' in data:
-                        return [result.get('elevation', 0.0) for result in data['results']]
+                        # OpenTopoData sends "elevation": null for NODATA
+                        # pixels and points outside the dataset; keep them as
+                        # None here and fill them once the tile is assembled.
+                        return [result.get('elevation') for result in data['results']]
                     else:
                         error_msg = data.get('error', 'Unknown error')
                         logger.error(f"OpenTopoData batch {batch_num} error: {error_msg}")
@@ -100,11 +104,34 @@ class ElevationClient:
             all_elevations.extend(batch_result)
 
         if len(all_elevations) == 256:
+            all_elevations = self._fill_nodata(all_elevations, x, y, z)
             logger.info(f"Successfully fetched elevation data from OpenTopoData ({self.dataset}): min={min(all_elevations):.1f}m, max={max(all_elevations):.1f}m")
             return {"elevation": all_elevations}
         else:
             logger.error(f"Expected 256 elevation points, got {len(all_elevations)}")
             return None
+
+    def _fill_nodata(self, elevations, x, y, z, size=16):
+        """Replace null samples with the nearest valid sample in the tile.
+
+        Nulls come from DEM voids, NODATA (commonly open water) and points
+        beyond the dataset edge. Nearest-valid keeps coastlines and small
+        voids realistic; a fully-null tile (open ocean or outside the dataset)
+        falls back to 0 m. Either way it is logged, because a filled sample is
+        an estimate rather than a measurement.
+        """
+        grid = np.array([np.nan if v is None else float(v) for v in elevations]).reshape(size, size)
+        missing = np.isnan(grid)
+        n_missing = int(missing.sum())
+        if n_missing == 0:
+            return elevations
+        if n_missing == grid.size:
+            logger.warning(f"Tile {z}/{x}/{y}: no elevation data in dataset '{self.dataset}' (outside coverage or all NODATA); using 0 m.")
+            return [0.0] * grid.size
+        _, (ri, ci) = ndimage.distance_transform_edt(missing, return_indices=True)
+        filled = grid[ri, ci]
+        logger.warning(f"Tile {z}/{x}/{y}: filled {n_missing}/{grid.size} NODATA samples from nearest valid neighbour.")
+        return filled.ravel().tolist()
 
     def shutdown(self):
         self.executor.shutdown(wait=False)
