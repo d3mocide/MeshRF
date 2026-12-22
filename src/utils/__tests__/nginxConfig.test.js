@@ -40,6 +40,18 @@ describe('nginx.conf', () => {
     expect(headers).toContain('/basemaps/');
   });
 
+  it('serves .mjs as JavaScript, keeping the stock MIME map', () => {
+    // MapLibre's worker is an .mjs module; browsers refuse to run a module
+    // served as application/octet-stream (nginx's stock mime.types has no
+    // .mjs). A `types` block replaces the inherited map, so the stock file
+    // must be included before it.
+    const code = conf.replace(/#.*$/gm, '');
+    const include = code.indexOf('include /etc/nginx/mime.types;');
+    const types = code.search(/types\s*{[^}]*\btext\/javascript\s+mjs;/);
+    expect(include).toBeGreaterThanOrEqual(0);
+    expect(types).toBeGreaterThan(include);
+  });
+
   it.each(blocks.map((b) => [b.header, b]))(
     'sets every proxy_pass variable before any `rewrite ... break` (%s)',
     (_header, block) => {
