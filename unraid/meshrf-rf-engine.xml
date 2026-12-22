@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>meshrf-rf-engine</Name>
+  <Repository>ghcr.io/d3mocide/meshrf-rf-engine:latest</Repository>
+  <Registry>https://github.com/d3mocide/MeshRF/pkgs/container/meshrf-rf-engine</Registry>
+  <Network>meshrf</Network>
+  <MyIP/>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/d3mocide/MeshRF/issues</Support>
+  <Project>https://github.com/d3mocide/MeshRF</Project>
+  <ReadMe>https://github.com/d3mocide/MeshRF/blob/main/unraid/README.md</ReadMe>
+  <Overview>RF Engine for meshRF, the RF propagation and link-planning tool for LoRa mesh networks (Meshtastic, Reticulum). It runs the NTIA ITM propagation model, RF coverage maps, viewsheds and multi-site scans over your elevation data, read at full resolution. Install this container first, then the meshRF app container. Both must be on the same custom Docker network (default: meshrf); see the setup guide linked under Read Me.</Overview>
+  <Category>Network:Other Tools:</Category>
+  <WebUI/>
+  <TemplateURL>https://raw.githubusercontent.com/d3mocide/MeshRF/main/unraid/meshrf-rf-engine.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/d3mocide/MeshRF/main/public/icon.png</Icon>
+  <ExtraParams>--restart=unless-stopped</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <Requires>A custom Docker network named meshrf (docker network create meshrf) and elevation data (GeoTIFF/HGT files) in the Elevation Data folder. See the setup guide.</Requires>
+  <Config Name="Elevation Data" Target="/data" Default="/mnt/user/appdata/meshrf/elevation" Mode="ro" Description="Folder that holds one subfolder per elevation dataset, e.g. .../elevation/ned10m/*.tif. Mounted read-only. The NED 10 m set for the US is about 17 GB." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/meshrf/elevation</Config>
+  <Config Name="Elevation Dataset" Target="ELEVATION_DATASET" Default="ned10m|srtm30m" Mode="" Description="Name of the dataset subfolder to read: ned10m (US, 10 m) or srtm30m (global, 30 m). Any other subfolder name also works." Type="Variable" Display="always" Required="true" Mask="false">ned10m</Config>
+  <Config Name="Scan Workers" Target="JOB_WORKERS" Default="2" Mode="" Description="Processes for Multi-Site scans, about one per spare CPU core." Type="Variable" Display="always" Required="false" Mask="false">2</Config>
+  <Config Name="API Port (bridge mode only)" Target="5001" Default="" Mode="tcp" Description="Leave empty on the meshrf network: the app reaches the engine by container name. Only set this if you run both containers on the default bridge network and point the app's RF Engine URL at http://YOUR-SERVER-IP:PORT. Doing so exposes the engine API to your LAN." Type="Port" Display="advanced" Required="false" Mask="false"/>
+</Container>

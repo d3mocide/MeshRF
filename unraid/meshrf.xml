@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>meshrf</Name>
+  <Repository>ghcr.io/d3mocide/meshrf:latest</Repository>
+  <Registry>https://github.com/d3mocide/MeshRF/pkgs/container/meshrf</Registry>
+  <Network>meshrf</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/d3mocide/MeshRF/issues</Support>
+  <Project>https://github.com/d3mocide/MeshRF</Project>
+  <ReadMe>https://github.com/d3mocide/MeshRF/blob/main/unraid/README.md</ReadMe>
+  <Overview>meshRF is an RF propagation and link-planning tool for LoRa mesh networks (Meshtastic, Reticulum): link analysis with terrain profiles, NTIA ITM coverage maps, viewsheds, multi-site placement scans and batch mesh reports. This is the web app (nginx). It needs the meshrf-rf-engine container on the same custom Docker network (default: meshrf); install that first. See the setup guide linked under Read Me.</Overview>
+  <Category>Network:Other Tools:</Category>
+  <WebUI>http://[IP]:[PORT:80]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/d3mocide/MeshRF/main/unraid/meshrf.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/d3mocide/MeshRF/main/public/icon.png</Icon>
+  <ExtraParams>--restart=unless-stopped</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <Requires>The meshrf-rf-engine container, running on the same custom Docker network (meshrf). See the setup guide.</Requires>
+  <Config Name="WebUI Port" Target="80" Default="8080" Mode="tcp" Description="Port for the web interface. Unraid's own web UI already uses 80." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="RF Engine URL" Target="RF_ENGINE_URL" Default="http://meshrf-rf-engine:5001" Mode="" Description="Where the app finds the RF Engine. On the meshrf network this is the engine's container name. Change it if you renamed that container, or use http://YOUR-SERVER-IP:PORT in bridge mode. Format: http://host:port, nothing after the port." Type="Variable" Display="always" Required="true" Mask="false">http://meshrf-rf-engine:5001</Config>
+  <Config Name="CARTO API Key" Target="CARTO_API_KEY" Default="" Mode="" Description="Optional. Free key from https://carto.com/basemaps/apikey/ for the CARTO basemaps; without it they show an API KEY REQUIRED watermark. Added to tile requests server-side, never sent to the browser. The Esri and satellite styles need no key." Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Default Map Style" Target="DEFAULT_MAP_STYLE" Default="dark_green|dark|vector_liberty|vector_positron|light|topo|topo_dark|satellite" Mode="" Description="Basemap shown on first load. Users can switch it in the app." Type="Variable" Display="always" Required="false" Mask="false">dark_green</Config>
+  <Config Name="Default Units" Target="DEFAULT_UNITS" Default="imperial|metric" Mode="" Description="Units shown on first load." Type="Variable" Display="always" Required="false" Mask="false">imperial</Config>
+  <Config Name="Map Latitude" Target="MAP_LAT" Default="45.5152" Mode="" Description="Initial map centre, latitude in decimal degrees." Type="Variable" Display="advanced" Required="false" Mask="false">45.5152</Config>
+  <Config Name="Map Longitude" Target="MAP_LNG" Default="-122.6784" Mode="" Description="Initial map centre, longitude in decimal degrees (negative = west)." Type="Variable" Display="advanced" Required="false" Mask="false">-122.6784</Config>
+  <Config Name="Map Zoom" Target="MAP_ZOOM" Default="13" Mode="" Description="Initial zoom level." Type="Variable" Display="advanced" Required="false" Mask="false">13</Config>
+</Container>
