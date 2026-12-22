@@ -1,4 +1,4 @@
-FROM gcc:latest
+FROM gcc:15@sha256:3a120d6c620cdd4d7d7a1e431383f78b33ceba3750b181343309219504f12bab
 
 WORKDIR /app
 

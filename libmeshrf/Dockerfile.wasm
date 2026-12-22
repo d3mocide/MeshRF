@@ -1,4 +1,6 @@
-FROM emscripten/emsdk:latest
+# Pinned: a different Emscripten version can change the binary. Bump deliberately
+# and confirm `npm test` (wasmGolden.test.js) still passes.
+FROM emscripten/emsdk:7.0.5@sha256:b65cf3fb6a6737d45401458342164e1e5a1f20b5917bc4dc6c445bae6a0f10c1
 
 WORKDIR /app
 

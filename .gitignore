@@ -67,3 +67,7 @@ dist/
 
 # Legacy SPLAT cache (no longer used)
 cache/
+libmeshrf/Makefile
+libmeshrf/cmake_install.cmake
+libmeshrf/CMakeCache.txt
+libmeshrf/CMakeFiles/
