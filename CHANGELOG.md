@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-21
+
+Public node overlay, plus the fixes for 2.0.0's production map.
+
 ### Fixed
 
 - **The map's background worker failed to load in production ("Failed to load module script ... application/octet-stream").** nginx served MapLibre's `.mjs` worker without a JavaScript MIME type. It is now served as `text/javascript`.
@@ -17,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Unraid templates** for both containers, with a setup guide (`unraid/`).
 - **Public node overlay (backend).** `GET /nodes/registry` returns public MeshCore and Meshtastic (meshmap.net) nodes for the map area, with position uncertainty and last-heard time. Off unless `NODE_REGISTRIES` is set, since it is the only feature that contacts the internet. Defaults to infrastructure nodes heard in the last 30 days. See [Documentation/node-registry.md](./Documentation/node-registry.md).
 - **Public node overlay (UI).** Adds a map toolbar toggle (shown only for enabled registry sources) with source/type/age filters, debounced & padded viewport reloading under the 30 req/min limit, per-node position uncertainty circles, last-heard timestamps, on-map source attribution, plain-text rendering of stranger-authored names, and "Use as Node A/B" link placement that prompts for antenna height AGL.
+- **Release gate.** `scripts/smoke-prod.sh` runs the production images (nginx, the `/api` proxy, ITM, coverage, a headless browser) against synthetic terrain. Images are only published after it passes on amd64 and arm64; it would have caught both 2.0.0 map bugs.
+
+### Changed
+
+- The sidebar version badge now comes from `package.json` instead of being hardcoded.
 
 ## [2.0.0] - 2026-12-21
 
