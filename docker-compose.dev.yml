@@ -34,42 +34,19 @@ services:
     container_name: rf_engine_dev
     ports:
       - "5001:5001"  # Expose to host for local dev
-    # Overlay dev volumes for Python hot-reloading
     volumes:
+      # Source, for hot reload
       - ./rf-engine:/app
-      # Elevation GeoTIFFs, read directly at full resolution.
+      # Elevation files, read-only
       - ./data/opentopodata:/data:ro
-      - rf_cache:/app/cache
-    # Run uvicorn with reload
     command: ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "5001", "--reload"]
     environment:
-      - ELEVATION_API_URL=http://opentopodata:5000
       - ELEVATION_DATASET=${ELEVATION_DATASET:-ned10m}
-      # Background scan workers (Multi-Site analysis). Each holds its own
-      # elevation tile cache in memory; ~1 per spare CPU core.
+      # Background scan workers (Multi-Site analysis); ~1 per spare CPU core.
       - JOB_WORKERS=${JOB_WORKERS:-2}
-    depends_on:
-      - opentopodata
     restart: unless-stopped
     networks:
       - meshrf_net
-
-
-
-  opentopodata:
-    build:
-      context: ./opentopodata
-      dockerfile: docker/Dockerfile
-    container_name: opentopodata_dev
-    volumes:
-      - ./data/opentopodata:/app/data:ro
-      - ./data/opentopodata/config.yaml:/app/config.yaml:ro
-    restart: unless-stopped
-    networks:
-      - meshrf_net
-
-volumes:
-  rf_cache:
 
 networks:
   meshrf_net:

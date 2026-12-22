@@ -12,7 +12,6 @@ from fastapi.testclient import TestClient
 from rasterio.transform import from_origin
 from rasterio.warp import transform as warp_transform
 
-from cache_layer import CacheLayer
 from dem import DemReader
 from errors import ElevationUnavailable
 from tile_manager import TileManager
@@ -20,6 +19,14 @@ from tile_manager import TileManager
 RES = 0.001  # degrees per pixel
 NODATA = -999999.0
 EAST_WEST = -122.002
+
+
+def tile_at(lat, lon, z):
+    """Web Mercator (x, y) of the tile containing lat/lon (slippy-map scheme)."""
+    n = 2 ** z
+    x = int((lon + 180.0) / 360.0 * n)
+    y = int((1 - np.arcsinh(np.tan(np.radians(lat))) / np.pi) / 2 * n)
+    return x, y
 
 
 def plane(lat, lon):
@@ -95,9 +102,8 @@ def test_projected_crs(tmp_path):
 
 
 def test_tile_grid_is_north_up(dem_dir):
-    import mercantile
-    t = mercantile.tile(-122.0, 45.0, 14)
-    grid = DemReader(str(dem_dir)).tile_grid(t.x, t.y, t.z, size=16)
+    x, y = tile_at(45.0, -122.0, 14)
+    grid = DemReader(str(dem_dir)).tile_grid(x, y, 14, size=16)
     col = grid[:, 8]
     col = col[~np.isnan(col)]
     assert col.size > 2 and np.all(np.diff(col) < 0)  # elevation rises with latitude
@@ -111,7 +117,7 @@ def test_missing_directory_is_unavailable(tmp_path):
 
 @pytest.fixture
 def tm(dem_dir, tmp_path):
-    return TileManager(CacheLayer(str(tmp_path / "cache")), dem=DemReader(str(dem_dir)))
+    return TileManager(DemReader(str(dem_dir)))
 
 
 def test_tile_manager_profile_and_point(tm):
@@ -130,13 +136,21 @@ def test_tile_manager_raises_instead_of_zero(tm):
 
 
 def test_tile_grid_fills_gaps_and_rejects_empty_tiles(tm):
-    import mercantile
-    t = mercantile.tile(-122.0, 45.0, 14)  # partly covered
-    grid = tm.get_interpolated_grid(t.x, t.y, t.z, size=32)
+    x, y = tile_at(45.0, -122.0, 14)  # partly covered
+    grid = tm.get_interpolated_grid(x, y, 14, size=32)
     assert not np.isnan(grid).any()
-    far = mercantile.tile(10.0, 10.0, 14)
+    fx, fy = tile_at(10.0, 10.0, 14)
     with pytest.raises(ElevationUnavailable):
-        tm.get_interpolated_grid(far.x, far.y, far.z)
+        tm.get_interpolated_grid(fx, fy, 14)
+
+
+def test_no_data_loaded_gives_actionable_error(tmp_path):
+    empty = TileManager(DemReader(str(tmp_path)))
+    with pytest.raises(ElevationUnavailable, match="No elevation data is loaded"):
+        empty.get_elevation(45.0, -122.0)
+    with pytest.raises(ElevationUnavailable, match="No elevation data is loaded"):
+        empty.get_interpolated_grid(0, 0, 1)
+    assert empty.status()["files"] == 0
 
 
 def test_http_mapping(tm, monkeypatch):
@@ -162,3 +176,8 @@ def test_http_mapping(tm, monkeypatch):
     assert r.status_code == 422
 
     assert client.get("/tiles/14/100/100.png").status_code == 404
+
+    import server
+    monkeypatch.setattr(server, "tile_manager", tm)
+    health = client.get("/health").json()
+    assert health["status"] == "ok" and health["elevation"]["files"] == 2

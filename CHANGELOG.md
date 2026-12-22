@@ -7,36 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+meshRF 2.0: two containers instead of five, and terrain at the full resolution of your data.
+
+### Upgrading from 1.x
+
+1. Replace `docker-compose.yml` with the new one. It has two services, `app` and `rf-engine`.
+2. Keep your elevation files where they are, in `./data/opentopodata/<dataset>/` (for example `./data/opentopodata/ned10m/`). `rf-engine` now mounts that folder read-only and reads the files itself.
+3. `docker compose up -d --remove-orphans` removes the old `redis`, `worker` and `opentopodata` containers.
+4. Check `http://<host>/api/health`. It should report your file count; `"degraded"` means no elevation files were found. See [ELEVATION_GUIDE.md](./ELEVATION_GUIDE.md).
+
+You can delete `./redis_data`, the `rf_cache` volume and `data/opentopodata/config.yaml`. `REDIS_*` and `ELEVATION_API_URL` are no longer used.
+
 ### Removed
 
-- **Redis and the Celery worker.** meshRF now runs as three containers (`app`, `rf-engine`, `opentopodata`) instead of five. Multi-Site scans run in a process pool inside `rf-engine` (`JOB_WORKERS`, default 2), so other API requests stay responsive while a scan runs. The elevation tile cache moved from Redis to memory plus disk (the `rf_cache` volume), and it still survives restarts. The SSE progress protocol is unchanged. `REDIS_PASSWORD`, `REDIS_HOST` and `REDIS_PORT` are no longer used; `./redis_data` can be deleted.
+- **The OpenTopoData container.** `rf-engine` reads the elevation files directly (see Fixed), so the separate elevation service, our fork of it (`d3mocide/opentopodata`, now archived), its image `meshrf-opentopodata` and the on-disk tile cache are gone. There is deliberately no fallback elevation source: without files, terrain requests fail with a clear error instead of returning coarse or made-up heights.
+- **Redis and the Celery worker.** Multi-Site scans run in a process pool inside `rf-engine` (`JOB_WORKERS`, default 2), so other API requests stay responsive while a scan runs. The SSE progress protocol is unchanged.
   - Scan jobs are held in memory: a scan running during an engine restart reports an error and must be re-run. Unknown task ids now return an error event instead of staying "pending" forever.
 
 ### Security
 
 - **Production npm audit: 12 findings → 0.** Every high-severity finding came through `@deck.gl/geo-layers` (3D Tiles / glTF / texture loaders), which the app never imported; it and the also-unused `geotiff` were removed.
-- **OpenTopoData fork: 20 advisories across 10 packages → 0** (werkzeug, urllib3, requests, flask and others in the request path). See `opentopodata/FORK.md`.
 - `rf-engine` moved off Python 3.9, which stopped receiving security fixes in October 2025.
 - Docker base images pinned by digest, GitHub Actions pinned to commit SHAs, Python installs verified against hashed lockfiles, and published images carry SBOM and provenance attestations.
 
 ### Fixed
 
-- **Terrain was sampled every ~460 m, whatever data you supplied.** rf-engine asked OpenTopoData for a 16×16 grid per zoom-12 map tile and interpolated between those points. That shaved 60–180 m off summits (Mount Hood 3295 m instead of 3421 m, Shasta 4145 m instead of 4313 m) and could flip link verdicts: a 37 km Portland (Rocky Butte) → Larch Mountain link came out blocked with 17.3 dB of diffraction loss when the 10 m terrain gives clear line of sight. rf-engine now reads the elevation GeoTIFFs directly, at their native resolution (10 m for NED), with bilinear interpolation. It matches OpenTopoData's own full-resolution answer at every reference point tested. This affects link analysis, Multi-Site scans, site optimisation, the elevation endpoints and the terrain tiles behind RF Coverage. **Docker users:** pull the new compose file; it mounts `./data/opentopodata` into `rf-engine` at `/data`.
+- **Terrain was sampled every ~460 m, whatever data you supplied.** rf-engine asked OpenTopoData for a 16×16 grid per zoom-12 map tile and interpolated between those points. That shaved 60–180 m off summits (Mount Hood 3295 m instead of 3421 m, Shasta 4145 m instead of 4313 m) and could flip link verdicts: a 37 km Portland (Rocky Butte) → Larch Mountain link came out blocked with 17.3 dB of diffraction loss when the 10 m terrain gives clear line of sight. rf-engine now reads the elevation GeoTIFFs directly, at their native resolution (10 m for NED), with bilinear interpolation. It matches OpenTopoData's own full-resolution answer at every reference point tested. This affects link analysis, Multi-Site scans, site optimisation, the elevation endpoints and the terrain tiles behind RF Coverage.
 - **Missing elevation no longer becomes 0 m.** Points outside the elevation data, NODATA voids and failed elevation lookups used to come back as sea level, so a link into an uncovered area looked like flat ground. The API now answers HTTP 422 (`"error": "elevation_unavailable"`) with a message naming the point; terrain tiles with no data at all return 404. Map tiles that are only partly covered still have their gaps filled from the nearest valid cell (Terrain-RGB has no "no data" value), and the engine logs it.
 - **The app container exited if `rf-engine` (or, offline, the CARTO host) wasn't resolvable when nginx started.** Upstreams now resolve per request, so the UI comes up regardless of start order and recovers when the engine appears. `RF_ENGINE_URL` makes the backend location configurable (e.g. for Unraid).
-- **Tiles containing NODATA elevation failed entirely.** OpenTopoData returns `null` for DEM voids, open water and points outside the dataset; `rf-engine` passed `None` through and then crashed on it. Null samples are now filled from the nearest valid sample in the tile and logged; a tile with no data at all is reported as unavailable.
-- **OpenTopoData interpolation next to NODATA.** On newer GDAL, bilinear/cubic interpolation silently produced estimates from partial pixel sets near voids and coastlines. The fork now consistently returns NODATA when any input pixel is NODATA, matching upstream's tests.
 - **UI-only changes never republished the app image.** The publish workflow's change filter missed `.jsx`, `.css`, `.wasm`, `nginx.conf` and `docker-entrypoint.sh`.
 - Backend CI failed on every run because GitHub runners no longer provide Python 3.9.
 
 ### Changed
 
-- **rf-engine**: Python 3.13 (Debian trixie). Dependencies are locked with hashes via `uv` (`requirements.in` → `requirements.txt`). Unused system packages (SPLAT!, GDAL, compilers, BLAS) were dropped, and the container runs as a non-root user. Path-loss and link-analysis output is bit-identical to the previous image across 14,833 test values.
+- **rf-engine**: Python 3.13 (Debian trixie). Dependencies are locked with hashes via `uv` (`requirements.in` → `requirements.txt`). Unused system packages (SPLAT!, system GDAL, compilers, BLAS) were dropped (rasterio brings its own GDAL), and the container runs as a non-root user. Path-loss and link-analysis output is bit-identical to the previous image across 14,833 test values.
 - **Frontend**: Vite 8 (Rolldown), Vitest 5, deck.gl 9.4, lucide-react 1, react-chartjs-2 6 and other current releases, all pinned to exact versions. Node ≥ 22.12 (`.nvmrc`: 24). ESLint stays on 9.x until `eslint-plugin-react` supports 10.
 - **WASM build** pinned to Emscripten 7.0.5 and made reproducible (`scripts/build-wasm.sh`). The rebuilt engine is bit-identical in output to the previous binary across 123,264 ITM / coverage / viewshed values.
-- **OpenTopoData fork**: Python 3.13, rasterio 1.5 (GDAL 3.12), numpy 2. Synced with upstream.
-- Redis pinned to `redis:8-alpine`. The unused `./cache` volume was removed from both compose files.
-- Dependabot now covers npm, pip, Docker images, compose, GitHub Actions and the opentopodata submodule, with a 7-day cooldown.
+- Dependabot covers npm, pip, Docker base images and GitHub Actions: monthly, grouped, with a 7-day cooldown.
 
 ### Added
 

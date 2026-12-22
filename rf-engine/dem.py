@@ -1,10 +1,9 @@
 """Direct, full-resolution sampling of the elevation GeoTIFFs.
 
-rf-engine used to get terrain from OpenTopoData as a 16x16 grid per zoom-12
-tile -- one sample every ~460 m at 45 N -- and interpolate between them. That
-shaved 60-180 m off summits and flipped link verdicts (see CHANGELOG). This
-module reads the same files OpenTopoData serves, at their native resolution
-(~10 m for NED 1/3"), with bilinear interpolation.
+Reads the elevation files at their native resolution (~10 m for NED 1/3")
+with bilinear interpolation. (rf-engine used to get terrain through
+OpenTopoData as a 16x16 grid per zoom-12 tile, one sample every ~460 m, which
+shaved 60-180 m off summits; don't put a coarser grid back in between.)
 
 - Files are indexed once at startup (header only). Any CRS works: points are
   transformed into each file's CRS.
@@ -62,6 +61,10 @@ class DemReader:
     @property
     def available(self):
         return bool(self._files)
+
+    @property
+    def file_count(self):
+        return len(self._files)
 
     def _index(self):
         if not self.dem_dir or not os.path.isdir(self.dem_dir):

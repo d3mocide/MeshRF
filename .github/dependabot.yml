@@ -1,5 +1,5 @@
 # Keeps every pin in the repo current: npm, Python lockfiles, Docker base-image
-# digests, GitHub Actions SHAs and the opentopodata submodule.
+# digests and GitHub Actions SHAs.
 #
 # Tuned for low noise on a small project:
 # - Routine updates are monthly and grouped (about one PR per ecosystem).
@@ -84,11 +84,3 @@ updates:
     groups:
       actions:
         patterns: ["*"]
-
-  # Weekly so merged fork changes (d3mocide/opentopodata master) flow in
-  # promptly; this only opens a PR when the fork's master moves.
-  - package-ecosystem: gitsubmodule
-    directory: /
-    schedule: { interval: weekly }
-    commit-message: { prefix: build, include: scope }
-    labels: [dependencies]
