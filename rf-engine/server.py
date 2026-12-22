@@ -1,12 +1,21 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from dependencies import limiter
+from dependencies import job_manager, limiter
 from routers import analysis, elevation, tasks, optimization
 
-app = FastAPI(title="MeshRF Engine")
+
+@asynccontextmanager
+async def lifespan(app):
+    yield
+    job_manager.shutdown()
+
+
+app = FastAPI(title="MeshRF Engine", lifespan=lifespan)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 

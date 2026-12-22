@@ -74,3 +74,6 @@ libmeshrf/CMakeFiles/
 
 # Agent local settings
 .claude/settings.local.json
+
+# rf-engine dev cache mount point
+rf-engine/cache/
