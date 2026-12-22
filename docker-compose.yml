@@ -33,6 +33,9 @@ services:
       # Background scan workers (Multi-Site analysis), separate processes;
       # ~1 per spare CPU core.
       - JOB_WORKERS=${JOB_WORKERS:-2}
+      # Public node overlay: comma-separated meshcore,meshtastic. Off when
+      # empty (the engine then never contacts the internet).
+      - NODE_REGISTRIES=${NODE_REGISTRIES:-}
     # Single uvicorn worker: background job state lives in this process.
     command: uvicorn server:app --host 0.0.0.0 --port 5001 --log-level warning
     volumes:

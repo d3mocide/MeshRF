@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Unraid templates** for both containers, with a setup guide (`unraid/`).
+- **Public node overlay (backend).** `GET /nodes/registry` returns public MeshCore and Meshtastic (meshmap.net) nodes for the map area, with position uncertainty and last-heard time. Off unless `NODE_REGISTRIES` is set, since it is the only feature that contacts the internet. Defaults to infrastructure nodes heard in the last 30 days. See [Documentation/node-registry.md](./Documentation/node-registry.md).
 
 ## [2.0.0] - 2026-12-21
 
