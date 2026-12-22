@@ -1,5 +1,10 @@
 import { create } from 'zustand';
 
+const generateId = () =>
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
 const useSimulationStore = create((set, get) => ({
   // --- State ---
   nodes: [], // List of candidate nodes: { id, lat, lon, height, name }
@@ -13,7 +18,7 @@ const useSimulationStore = create((set, get) => ({
   
   // --- Actions ---
   addNode: (node) => set((state) => ({ 
-    nodes: [...state.nodes, { ...node, id: crypto.randomUUID() }] 
+    nodes: [...state.nodes, { ...node, id: generateId() }] 
   })),
   
   removeNode: (id) => set((state) => ({
@@ -25,7 +30,7 @@ const useSimulationStore = create((set, get) => ({
   })),
 
   setNodes: (nodes) => set({ 
-    nodes: nodes.map(n => ({ ...n, id: n.id || crypto.randomUUID() })),
+    nodes: nodes.map(n => ({ ...n, id: n.id || generateId() })),
     results: null,
     compositeOverlay: null
   }),

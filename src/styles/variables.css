@@ -1,49 +1,114 @@
-:root {
-  /* Core Palette */
-  --color-bg-dark: #0a0a0f;
-  --color-bg-panel: #13131f;
-  --color-primary: #00f2ff; /* Neon Cyan */
-  --color-secondary: #00ff41; /* Neon Green */
-  --color-text-main: #ffffff;
-  --color-text-muted: #8b8b9b;
-  --color-border: #2a2a35;
+/* ==========================================================================
+   meshRF 2.0 — Cartographic Studio Theme Tokens (GIS Dark default + GIS Light)
+   ========================================================================== */
 
-  /* Glassmorphism */
-  --glass-bg: rgba(19, 19, 31, 0.7);
-  --glass-border: rgba(255, 255, 255, 0.05);
-  --backdrop-blur: 12px;
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
 
-  /* Spacing */
+  /* Surfaces */
+  --bg-canvas: #09090b;
+  --bg-panel: rgba(20, 20, 23, 0.9);
+  --bg-panel-solid: #141417;
+  --bg-surface: rgba(39, 39, 42, 0.72);
+  --bg-surface-hover: rgba(63, 63, 70, 0.65);
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(96, 165, 250, 0.45);
+
+  /* Typography */
+  --text-primary: #fafafa;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+
+  /* Primary UI Accent (calm blue so RF overlays own the color budget) */
+  --accent: #60a5fa;
+  --accent-hover: #93c5fd;
+  --accent-fg: #09090b;
+  --accent-soft: rgba(96, 165, 250, 0.16);
+
+  /* Calibrated RF Signal Semantics (WCAG AA contrast) */
+  --signal-good: #4ade80;
+  --signal-good-soft: rgba(74, 222, 128, 0.15);
+  --signal-warn: #facc15;
+  --signal-warn-soft: rgba(250, 204, 21, 0.15);
+  --signal-bad: #f87171;
+  --signal-bad-soft: rgba(248, 113, 113, 0.16);
+
+  /* Elevation & Geometry */
+  --shadow-island: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.65);
+  --backdrop-blur: 16px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  /* Z-Index Scale */
+  --z-hud: 500;
+  --z-panel: 600;
+  --z-backdrop: 700;
+  --z-modal: 800;
+  --z-toast: 900;
+
+  /* Safe Areas (iOS PWA) */
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-left: env(safe-area-inset-left, 0px);
+  --safe-area-right: env(safe-area-inset-right, 0px);
+
+  /* Legacy aliases kept for incremental migration */
+  --color-bg-dark: var(--bg-canvas);
+  --color-bg-panel: var(--bg-panel-solid);
+  --color-primary: var(--accent);
+  --color-secondary: var(--signal-good);
+  --color-text-main: var(--text-primary);
+  --color-text-muted: var(--text-muted);
+  --color-border: var(--border-subtle);
+  --glass-bg: var(--bg-surface);
+  --glass-border: var(--border-subtle);
   --spacing-xs: 0.25rem;
   --spacing-sm: 0.5rem;
   --spacing-md: 1rem;
   --spacing-lg: 1.5rem;
   --spacing-xl: 2rem;
-
-  /* UI */
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --shadow-glow: 0 0 10px rgba(0, 242, 255, 0.1);
-
-  /* Safe Areas (iOS PWA) */
-  --safe-area-top: env(safe-area-inset-top);
-  --safe-area-bottom: env(safe-area-inset-bottom);
-  --safe-area-left: env(safe-area-inset-left);
-  --safe-area-right: env(safe-area-inset-right);
 }
 
-body {
-  background-color: var(--color-bg-dark);
-  color: var(--color-text-main);
-  font-family:
-    "Inter",
-    system-ui,
-    -apple-system,
-    sans-serif;
-  margin: 0;
-  padding: 0;
-  width: 100vw;
-  height: 100vh; /* Fallback for browsers that don't support dvh */
-  height: 100dvh;
-  overflow: hidden;
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg-canvas: #f4f5f7;
+  --bg-panel: rgba(255, 255, 255, 0.92);
+  --bg-panel-solid: #ffffff;
+  --bg-surface: #f1f5f9;
+  --bg-surface-hover: #e2e8f0;
+
+  /* Borders */
+  --border-subtle: rgba(15, 23, 42, 0.11);
+  --border-strong: rgba(37, 99, 235, 0.42);
+
+  /* Typography */
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+
+  /* Primary UI Accent */
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(37, 99, 235, 0.11);
+
+  /* Calibrated RF Signal Semantics */
+  --signal-good: #059669;
+  --signal-good-soft: rgba(5, 150, 105, 0.12);
+  --signal-warn: #d97706;
+  --signal-warn-soft: rgba(217, 119, 6, 0.12);
+  --signal-bad: #dc2626;
+  --signal-bad-soft: rgba(220, 38, 38, 0.12);
+
+  /* Elevation */
+  --shadow-island: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --shadow-popover: 0 16px 36px rgba(15, 23, 42, 0.16);
 }

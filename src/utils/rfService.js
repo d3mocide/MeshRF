@@ -37,24 +37,45 @@ export const optimizeLocation = async (bounds, freq, txHeight, rxHeight, weights
     }
 };
 
-export const calculateLink = async (nodeA, nodeB, freq, h1, h2, model, env, kFactor, clutterHeight) => {
+export const calculateLink = async (
+    nodeA,
+    nodeB,
+    freq,
+    h1,
+    h2,
+    model,
+    env,
+    kFactor,
+    clutterHeight,
+    itmParams = null
+) => {
+    const payload = {
+        tx_lat: Number(nodeA.lat),
+        tx_lon: Number(nodeA.lng),
+        rx_lat: Number(nodeB.lat),
+        rx_lon: Number(nodeB.lng),
+        frequency_mhz: Number(freq),
+        tx_height: Number(h1),
+        rx_height: Number(h2),
+        model: model || 'itm_wasm',
+        environment: env || 'suburban',
+        k_factor: Number(kFactor) || 1.333,
+        clutter_height: Number(clutterHeight) || 0,
+    };
+
+    if (itmParams) {
+        for (const key of ['epsilon', 'sigma', 'climate', 'time_pct', 'loc_pct', 'sit_pct']) {
+            if (itmParams[key] !== undefined && itmParams[key] !== null) {
+                payload[key] = Number(itmParams[key]);
+            }
+        }
+    }
+
     try {
         const response = await fetch(`${API_URL}/calculate-link`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                tx_lat: Number(nodeA.lat),
-                tx_lon: Number(nodeA.lng),
-                rx_lat: Number(nodeB.lat),
-                rx_lon: Number(nodeB.lng),
-                frequency_mhz: Number(freq),
-                tx_height: Number(h1),
-                rx_height: Number(h2),
-                model: model || 'itm_wasm',
-                environment: env || 'suburban',
-                k_factor: Number(kFactor) || 1.333,
-                clutter_height: Number(clutterHeight) || 0
-            })
+            body: JSON.stringify(payload)
         });
         if (!response.ok) {
             throw new Error(`Calculate link failed: ${response.status} ${response.statusText}`);

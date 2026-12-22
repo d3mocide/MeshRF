@@ -1,56 +1,38 @@
 import React from 'react';
+import { X } from 'lucide-react';
 
 const NodeListTable = ({ nodes, onRemove }) => {
-    const styles = {
-        nodeList: {
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-            marginBottom: '16px',
-            maxHeight: '180px',
-            overflowY: 'auto',
-            paddingRight: '8px' // Space for scrollbar
-        },
-        nodeItem: {
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            backgroundColor: 'rgba(255, 255, 255, 0.03)',
-            padding: '8px',
-            borderRadius: '4px',
-            border: '1px solid #333'
-        },
-        removeBtn: {
-            color: '#ff4444',
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: '1.1rem',
-            padding: '0 8px',
-            opacity: 0.8,
-            transition: 'opacity 0.2s'
-        }
-    };
-
-    return (
-        <div style={styles.nodeList} className="node-list-scroll">
-            {nodes.length === 0 && (
-                <div style={{textAlign: 'center', color: '#555', padding: '16px', border: '1px dashed #333', borderRadius: '4px', fontSize: '0.85em'}}>
-                    No candidate points added
-                </div>
-            )}
-
-            {nodes.map((node) => (
-                <div key={node.id} style={styles.nodeItem}>
-                    <div>
-                        <div style={{fontWeight: '600', fontSize: '0.8rem', color: '#fff'}}>{node.name}</div>
-                        <div style={{fontSize: '0.7rem', color: '#00f2ff', fontFamily: 'monospace'}}>{node.lat.toFixed(4)}, {node.lon.toFixed(4)}</div>
-                    </div>
-                    <button onClick={() => onRemove(node.id)} style={styles.removeBtn}>×</button>
-                </div>
-            ))}
+  return (
+    <div className="flex flex-col gap-1.5 mb-3 max-h-[calc(100dvh-340px)] min-h-[72px] overflow-y-auto pr-1">
+      {nodes.length === 0 && (
+        <div className="text-center text-ink-muted py-5 px-3 border border-dashed border-border rounded-[8px] text-xs">
+          Click the map or enter coordinates to add candidate sites
         </div>
-    );
+      )}
+
+      {nodes.map((node) => (
+        <div
+          key={node.id}
+          className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-[8px] bg-surface/60 border border-border"
+        >
+          <div className="min-w-0">
+            <div className="font-semibold text-xs text-ink truncate">{node.name}</div>
+            <div className="text-[11px] text-ink-muted font-mono tabular-nums select-text">
+              {node.lat.toFixed(4)}, {node.lon.toFixed(4)}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onRemove(node.id)}
+            aria-label={`Remove ${node.name}`}
+            className="text-ink-muted hover:text-bad p-1 rounded transition-colors cursor-pointer"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
 };
 
 export default NodeListTable;

@@ -11,24 +11,20 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@deck.gl-community/leaflet": "9.4.10",
-    "@deck.gl/core": "9.4.2",
-    "@deck.gl/layers": "9.4.2",
     "@turf/turf": "7.5.1",
     "chart.js": "4.6.3",
-    "leaflet": "1.9.4",
     "lodash": "4.18.1",
     "lucide-react": "1.94.0",
+    "maplibre-gl": "6.23.1",
     "prop-types": "15.8.1",
     "react": "19.3.1",
     "react-chartjs-2": "6.0.2",
     "react-dom": "19.3.1",
-    "react-leaflet": "5.0.0",
     "zustand": "5.1.0"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
-    "@types/leaflet": "1.9.23",
+    "@tailwindcss/vite": "4.3.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
@@ -38,6 +34,7 @@
     "eslint-plugin-react-refresh": "0.5.8",
     "globals": "17.15.1",
     "jsdom": "31.3.0",
+    "tailwindcss": "4.3.5",
     "vite": "8.4.5",
     "vite-plugin-pwa": "2.0.0",
     "vitest": "5.1.2"

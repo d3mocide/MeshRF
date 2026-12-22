@@ -1,21 +1,19 @@
 import React from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { RefreshCw, CheckCircle2, X } from 'lucide-react';
+import { Button } from '../ui';
 
 const UpdatePrompt = () => {
-  // Defensive destructuring to prevent crash if hook returns unexpected structure
   const sw = useRegisterSW({
-    onRegistered() {
-
-    },
-    onRegisterError() {
-
-    },
+    onRegistered() {},
+    onRegisterError() {},
   });
 
-  // Defensive extraction
-  const offlineReadyState = sw && Array.isArray(sw.offlineReady) ? sw.offlineReady : [false, () => {}];
-  const needUpdateState = sw && Array.isArray(sw.needUpdate) ? sw.needUpdate : [false, () => {}];
-  
+  const offlineReadyState =
+    sw && Array.isArray(sw.offlineReady) ? sw.offlineReady : [false, () => {}];
+  const needUpdateState =
+    sw && Array.isArray(sw.needUpdate) ? sw.needUpdate : [false, () => {}];
+
   const [offlineReady, setOfflineReady] = offlineReadyState;
   const [needUpdate, setNeedUpdate] = needUpdateState;
   const updateServiceWorker = sw?.updateServiceWorker;
@@ -28,70 +26,57 @@ const UpdatePrompt = () => {
   if (!offlineReady && !needUpdate) return null;
 
   return (
-    <div style={{
-      position: 'fixed',
-      top: 'calc(var(--safe-area-top, 0px) + 20px)',
-      right: '20px',
-      backgroundColor: '#1a1a2e',
-      border: '1px solid #00f2ff',
-      color: 'white',
-      padding: '16px',
-      borderRadius: '12px',
-      zIndex: 10000,
-      boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-      maxWidth: '300px',
-      animation: 'slideIn 0.4s cubic-bezier(0.23, 1, 0.32, 1)',
-      backdropFilter: 'blur(10px)'
-    }}>
-      <h4 style={{ margin: '0 0 8px 0', color: '#00f2ff', fontSize: '16px' }}>
-        {needUpdate ? 'Update Available' : 'Ready for Offline'}
-      </h4>
-      <p style={{ margin: '0 0 16px 0', fontSize: '14px', lineHeight: '1.4', opacity: 0.8 }}>
-        {needUpdate 
-          ? 'An update is available for MeshRF. Refresh for the latest features.' 
-          : 'MeshRF is now ready to work offline.'}
-      </p>
-      
-      <div style={{ display: 'flex', gap: '10px' }}>
-        {needUpdate && (
-          <button 
-            onClick={() => updateServiceWorker(true)}
-            style={{
-              flex: 1,
-              backgroundColor: '#00f2ff',
-              color: '#0a0a0f',
-              border: 'none',
-              padding: '8px',
-              borderRadius: '6px',
-              fontWeight: '600',
-              cursor: 'pointer'
-            }}
-          >
-            Refresh Now
-          </button>
-        )}
-        <button 
+    <div
+      role="dialog"
+      aria-label={needUpdate ? 'App update available' : 'Offline ready'}
+      style={{
+        top: 'calc(var(--safe-area-top) + 12px)',
+        animation: 'meshrf-slide-up 0.25s ease-out',
+      }}
+      className="fixed right-3 z-[900] w-[300px] max-w-[calc(100vw-24px)] rounded-[10px] bg-panel backdrop-blur-md border border-border-strong shadow-popover p-3.5 text-ink"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-center gap-2">
+          {needUpdate ? (
+            <RefreshCw size={15} className="text-accent shrink-0" />
+          ) : (
+            <CheckCircle2 size={15} className="text-good shrink-0" />
+          )}
+          <h4 className="m-0 text-xs font-semibold text-ink">
+            {needUpdate ? 'Update Available' : 'Ready for Offline Use'}
+          </h4>
+        </div>
+        <button
+          type="button"
           onClick={close}
-          style={{
-            flex: 1,
-            backgroundColor: 'transparent',
-            color: 'white',
-            border: '1px solid rgba(255,255,255,0.2)',
-            padding: '8px',
-            borderRadius: '6px',
-            cursor: 'pointer'
-          }}
+          aria-label="Dismiss"
+          className="text-ink-muted hover:text-ink cursor-pointer"
         >
-          Dismiss
+          <X size={14} />
         </button>
       </div>
 
-      <style>{`
-        @keyframes slideIn {
-          from { transform: translateX(50px); opacity: 0; }
-          to { transform: translateX(0); opacity: 1; }
-        }
-      `}</style>
+      <p className="mt-1.5 mb-3 text-xs text-ink-secondary leading-relaxed">
+        {needUpdate
+          ? 'A newer version of meshRF is ready. Reload to apply updates.'
+          : 'meshRF has been cached for offline field operation.'}
+      </p>
+
+      <div className="flex items-center gap-2">
+        {needUpdate && (
+          <Button
+            variant="primary"
+            size="xs"
+            className="flex-1"
+            onClick={() => updateServiceWorker(true)}
+          >
+            Reload Now
+          </Button>
+        )}
+        <Button variant="secondary" size="xs" className="flex-1" onClick={close}>
+          Dismiss
+        </Button>
+      </div>
     </div>
   );
 };

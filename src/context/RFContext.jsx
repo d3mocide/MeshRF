@@ -9,7 +9,7 @@ import { UIProvider, useUI } from "./UIContext";
 import { EnvironmentProvider, useEnvironment, GROUND_TYPES, CLIMATE_ZONES, RELIABILITY_MODES } from "./EnvironmentContext";
 import { RadioProvider, useRadio } from "./RadioContext";
 import { HardwareProvider, useHardware } from "./HardwareContext";
-import { RADIO_PRESETS } from "../data/presets";
+import { RADIO_PRESETS, DEVICE_PRESETS } from "../data/presets";
 import { calculateLoRaSensitivity } from "../utils/rfMath";
 
 // Re-export constants for backward compatibility
@@ -37,7 +37,8 @@ const RFContent = ({ children }) => {
     useEffect(() => {
         const preset = RADIO_PRESETS[radio.selectedRadioPreset];
         if (radio.selectedRadioPreset !== "CUSTOM" && preset?.power) {
-             hardware.updateConfig("txPower", preset.power);
+             const deviceMax = DEVICE_PRESETS[hardware.selectedDevice]?.tx_power_max || 22;
+             hardware.updateConfig("txPower", Math.min(preset.power, deviceMax));
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [radio.selectedRadioPreset]);

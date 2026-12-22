@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { WifiOff } from 'lucide-react';
 
 const OfflineIndicator = () => {
   const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -19,38 +20,16 @@ const OfflineIndicator = () => {
   if (isOnline) return null;
 
   return (
-    <div style={{
-      position: 'fixed',
-      bottom: '20px',
-      left: '50%',
-      transform: 'translateX(-50%)',
-      backgroundColor: '#ff4444',
-      color: 'white',
-      padding: '8px 16px',
-      borderRadius: '20px',
-      fontSize: '14px',
-      fontWeight: '600',
-      zIndex: 9999,
-      boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
-      display: 'flex',
-      alignItems: 'center',
-      gap: '8px',
-      animation: 'slideUp 0.3s ease-out'
-    }}>
-      <span style={{
-        width: '8px',
-        height: '8px',
-        backgroundColor: 'white',
-        borderRadius: '50%',
-        display: 'inline-block'
-      }}></span>
-      Offline Mode - Using Cached Data
-      <style>{`
-        @keyframes slideUp {
-          from { transform: translate(-50%, 20px); opacity: 0; }
-          to { transform: translate(-50%, 0); opacity: 1; }
-        }
-      `}</style>
+    <div
+      role="status"
+      style={{
+        bottom: 'calc(var(--safe-area-bottom) + 14px)',
+        animation: 'meshrf-slide-up 0.2s ease-out',
+      }}
+      className="fixed left-1/2 -translate-x-1/2 z-[900] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-bad text-white text-xs font-semibold shadow-popover"
+    >
+      <WifiOff size={14} />
+      <span>Offline Mode — Cached Data Only</span>
     </div>
   );
 };

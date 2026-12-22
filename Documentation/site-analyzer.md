@@ -6,6 +6,8 @@ The **Site Analyzer** suite is a professional-grade toolkit for identifying, eva
 
 ### 1. Coverage Analysis (Automated Radial Scan)
 
+![Site Analysis Coverage Scan](assets/elevation-scan.png)
+
 A powerful optimization engine that scans a radial area around a transmitter to find optimal reception spots based on signal strength, line-of-sight, and terrain features.
 
 **Features:**

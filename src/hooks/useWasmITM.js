@@ -23,7 +23,7 @@ export const useWasmITM = (enabled = true) => {
                 const Module = await createMeshRF({
                     locateFile: (path) => {
                         if (path.endsWith('.wasm')) {
-                            return `/meshrf.wasm?v=${new Date().getTime()}`;
+                            return '/meshrf.wasm';
                         }
                         return path;
                     }

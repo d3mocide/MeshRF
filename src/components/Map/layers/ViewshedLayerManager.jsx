@@ -1,97 +1,95 @@
-import React from 'react';
-import { Marker, Popup, Circle } from 'react-leaflet';
+import React, { useMemo } from 'react';
+import * as turf from '@turf/turf';
+import { useRF } from '../../../context/RFContext';
 import ViewshedControl from '../Controls/ViewshedControl';
+import { MapMarker, useMapGeoJSON } from '../MapContext';
+
+const VIEWSHED_RING_LAYERS = [
+  {
+    id: 'meshrf-viewshed-ring-line',
+    type: 'line',
+    paint: {
+      'line-color': '#60a5fa',
+      'line-width': 1.5,
+      'line-dasharray': [5, 4],
+      'line-opacity': 0.8,
+    },
+  },
+];
+
+const OBSERVER_PIN_HTML = `<div style="
+  width:18px;height:18px;border-radius:50%;
+  background:#22c55e;border:2.5px solid #ffffff;
+  box-shadow:0 0 0 4px rgba(34,197,94,0.3), 0 2px 6px rgba(0,0,0,0.45);
+"></div>`;
 
 const ViewshedLayerManager = ({
-    active,
-    observer, setObserver,
-    runAnalysis,
-    isCalculating,
-    progress,
-    maxDist, setMaxDist,
-    clear,
-    isMobile
+  active,
+  observer,
+  setObserver,
+  runAnalysis,
+  isCalculating,
+  progress,
+  maxDist,
+  setMaxDist,
+  showShadows,
+  setShowShadows,
+  viewshedStats = null,
+  isMobile,
 }) => {
-    if (!active) return null;
+  const { antennaHeight } = useRF();
+  const ringGeoJSON = useMemo(() => {
+    if (!active || !observer || !maxDist) {
+      return { type: 'FeatureCollection', features: [] };
+    }
+    const circle = turf.circle([observer.lng, observer.lat], maxDist / 1000, {
+      steps: 72,
+      units: 'kilometers',
+    });
+    return { type: 'FeatureCollection', features: [circle] };
+  }, [active, observer, maxDist]);
 
-    const debugRadiusCircle = observer && maxDist ? { center: observer, radius: maxDist } : null;
+  useMapGeoJSON('meshrf-viewshed-ring', ringGeoJSON, VIEWSHED_RING_LAYERS);
 
-    const buttonStyle = {
-        background: "rgba(255, 50, 50, 0.9)",
-        color: "#fff",
-        border: "1px solid rgba(255, 100, 100, 0.5)",
-        padding: "0 12px",
-        height: "36px",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        borderRadius: "4px",
-        cursor: "pointer",
-        fontWeight: "bold",
-        fontSize: "14px",
-        boxShadow: "0 2px 5px rgba(0,0,0,0.5)",
-        transition: "all 0.2s ease",
-    };
+  if (!active) return null;
 
-    return (
-        <>
-            {observer && (
-                <Marker
-                    position={observer}
-                    draggable={true}
-                    eventHandlers={{
-                        dragend: (e) => {
-                            const { lat, lng } = e.target.getLatLng();
-                            // Preserve antenna height on drag
-                            const currentHeight = observer?.height || 2.0;
-                            setObserver({ lat, lng, height: currentHeight });
-                            runAnalysis({ lat, lng, height: currentHeight }, maxDist);
-                        },
-                    }}
-                >
-                    <Popup>Viewshed Transmitter</Popup>
-                </Marker>
-            )}
+  return (
+    <>
+      {observer && (
+        <MapMarker
+          lat={observer.lat}
+          lng={observer.lng}
+          html={OBSERVER_PIN_HTML}
+          draggable={true}
+          popupHtml="<strong>Viewshed Observer</strong><div style='font-size:11px;opacity:.7'>Drag to move</div>"
+          onDragEnd={({ lat, lng }) => {
+            const currentHeight = antennaHeight || observer?.height || 2.0;
+            setObserver({ lat, lng, height: currentHeight });
+            runAnalysis(lat, lng, currentHeight, maxDist);
+          }}
+        />
+      )}
 
-            {debugRadiusCircle && (
-                <Circle
-                    center={debugRadiusCircle.center}
-                    radius={debugRadiusCircle.radius}
-                    pathOptions={{ color: '#00f2ff', weight: 1, dashArray: '5, 5', fill: false }}
-                />
-            )}
-
-            <ViewshedControl
-                maxDist={maxDist}
-                setMaxDist={setMaxDist}
-                isCalculating={isCalculating}
-                progress={progress}
-                onRecalculate={() => {
-                  if (observer) {
-                    runAnalysis(observer, maxDist);
-                  }
-                }}
-                isMobile={isMobile}
-            />
-
-            {/* Clear Viewshed Button */}
-            {observer && (
-                <div style={{ position: "absolute", top: 72, left: 60, zIndex: 1000 }}>
-                  <button
-                    onClick={() => {
-                      setObserver(null);
-                      clear();
-                    }}
-                    style={buttonStyle}
-                    onMouseOver={(e) => (e.target.style.background = "rgba(255, 50, 50, 1)")}
-                    onMouseOut={(e) => (e.target.style.background = "rgba(255, 50, 50, 0.9)")}
-                  >
-                    Clear Viewshed
-                  </button>
-                </div>
-            )}
-        </>
-    );
+      <ViewshedControl
+        maxDist={maxDist}
+        setMaxDist={setMaxDist}
+        isCalculating={isCalculating}
+        progress={progress}
+        hasObserver={!!observer}
+        showShadows={showShadows}
+        setShowShadows={setShowShadows}
+        viewshedStats={viewshedStats}
+        onRecalculate={() => {
+          if (observer) {
+            const currentHeight = antennaHeight || observer?.height || 2.0;
+            setObserver({ ...observer, height: currentHeight });
+            runAnalysis(observer.lat, observer.lng, currentHeight, maxDist);
+          }
+        }}
+        isMobile={isMobile}
+      />
+    </>
+  );
 };
 
 export default ViewshedLayerManager;

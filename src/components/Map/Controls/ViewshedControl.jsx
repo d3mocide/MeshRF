@@ -1,225 +1,202 @@
-import React, { useState, useEffect, useRef } from 'react';
-import L from 'leaflet';
+import React, { useState } from 'react';
+import { Mountain, RefreshCw, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { useUI } from '../../../context/UIContext';
+import { useMapLibre } from '../MapContext';
+import { Button, FieldLabel, Slider, Badge } from '../../ui';
 
-const ViewshedControl = ({ maxDist, setMaxDist, isCalculating, progress, onRecalculate, isMobile }) => {
-    const controlRef = useRef(null);
-    // Local state for smooth slider dragging
-    const [localDist, setLocalDist] = useState(maxDist);
+const ViewshedControl = ({
+  maxDist,
+  setMaxDist,
+  isCalculating,
+  progress,
+  onRecalculate,
+  hasObserver = false,
+  showShadows = false,
+  setShowShadows,
+  viewshedStats = null,
+  isMobile,
+}) => {
+  const { units } = useUI();
+  const { overlayOpacity, setOverlayOpacity } = useMapLibre();
+  const [draftDist, setDraftDist] = useState(null);
+  const [isMinimized, setIsMinimized] = useState(false);
+  const localDist = draftDist ?? maxDist;
 
-    useEffect(() => {
-        setLocalDist(maxDist);
-    }, [maxDist]);
+  const isImperial = units === 'imperial';
+  const distDisplay = isImperial
+    ? `${(localDist / 1609.34).toFixed(1)} mi`
+    : `${(localDist / 1000).toFixed(1)} km`;
 
-    // Disable map click propagation
-    useEffect(() => {
-        if (controlRef.current) {
-            L.DomEvent.disableClickPropagation(controlRef.current);
-            L.DomEvent.disableScrollPropagation(controlRef.current);
-        }
-    }, []);
+  const handleChange = (e) => setDraftDist(Number(e.target.value));
+  const handleCommit = () => {
+    if (draftDist !== null) {
+      setMaxDist(draftDist);
+      setDraftDist(null);
+    }
+  };
 
-    const handleChange = (e) => {
-        setLocalDist(Number(e.target.value));
-    };
+  return (
+    <div
+      style={{
+        paddingBottom: isMobile ? 'calc(16px + var(--safe-area-bottom))' : '16px',
+      }}
+      className={[
+        'fixed z-[600] bg-panel backdrop-blur-md border border-border shadow-island text-ink p-4 space-y-3',
+        isMobile
+          ? 'bottom-0 left-0 right-0 rounded-t-[16px] border-x-0 border-b-0'
+          : 'top-3 right-3 w-[300px] rounded-[10px]',
+      ].join(' ')}
+    >
+      {/* Mobile Drag Handle */}
+      {isMobile && (
+        <button
+          type="button"
+          onClick={() => setIsMinimized((prev) => !prev)}
+          aria-label={isMinimized ? 'Expand viewshed controls' : 'Minimize viewshed controls'}
+          className="w-full -mt-1.5 mb-0.5 py-1 flex justify-center cursor-pointer"
+        >
+          <span className="w-9 h-1 rounded-full bg-border-strong" />
+        </button>
+      )}
 
-    const handleCommit = () => {
-        setMaxDist(localDist);
-    };
-
-    return (
-        <div ref={controlRef} style={{
-            position: 'absolute',
-            top: isMobile ? 'auto' : '20px',
-            bottom: isMobile ? 'calc(40px + env(safe-area-inset-bottom))' : 'auto',
-            right: isMobile ? 'auto' : '20px',
-            left: isMobile ? '50%' : 'auto',
-            transform: isMobile ? 'translateX(-50%)' : 'none',
-            zIndex: 1000,
-            background: 'rgba(10, 10, 18, 0.95)',
-            backdropFilter: 'blur(8px)',
-            padding: '16px',
-            borderRadius: '12px',
-            border: '1px solid rgba(0, 242, 255, 0.3)',
-            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.5)',
-            width: isMobile ? 'min(90vw, 400px)' : '300px',
-            color: '#fff',
-            fontFamily: "'Inter', sans-serif"
-        }}>
-            <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '12px',
-                borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-                paddingBottom: '8px'
-            }}>
-                <h3 style={{
-                    margin: 0,
-                    fontSize: '0.9rem',
-                    fontWeight: 600,
-                    color: '#00f2ff',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em'
-                }}>
-                    Calculate Viewshed
-                </h3>
-                {isCalculating && (
-                    <div className="spinner" style={{
-                        width: '16px',
-                        height: '16px',
-                        border: '2px solid rgba(0, 242, 255, 0.3)',
-                        borderTop: '2px solid #00f2ff',
-                        borderRadius: '50%',
-                        animation: 'spin 1s linear infinite'
-                    }} />
-                )}
-            </div>
-
-            <div style={{ marginBottom: '8px' }}>
-                <div style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: '6px'
-                }}>
-                    <label style={{ fontSize: '0.8rem', color: '#888' }}>Max Distance</label>
-                    <span style={{ 
-                        fontSize: '0.8rem', 
-                        color: '#00f2ff', 
-                        fontWeight: 'bold',
-                        fontFamily: "'JetBrains Mono', monospace"
-                    }}>
-                        {(localDist / 1609.34).toFixed(1)} mi
-                    </span>
-                </div>
-                
-                <input
-                    type="range"
-                    className="viewshed-slider"
-                    min="1000"
-                    max="100000"
-                    step="1000"
-                    value={localDist}
-                    onChangeCapture={handleChange}
-                    onMouseUpCapture={handleCommit}
-                    onTouchEndCapture={handleCommit}
-                    style={{
-                        width: '100%',
-                        cursor: isCalculating ? 'wait' : 'pointer',
-                        '--value': `${((localDist - 1000) / (100000 - 1000)) * 100}%`
-                    }}
-                    disabled={isCalculating}
-                />
-            </div>
-
-            {/* Recalculate Button */}
-            <button
-                onClickCapture={onRecalculate}
-                disabled={isCalculating}
-                style={{
-                    width: '100%',
-                    marginTop: '12px',
-                    padding: '8px 16px',
-                    background: isCalculating ? 'rgba(100, 100, 100, 0.2)' : 'rgba(0, 242, 255, 0.15)',
-                    border: '1px solid rgba(0, 242, 255, 0.3)',
-                    borderRadius: '6px',
-                    color: '#00f2ff',
-                    cursor: isCalculating ? 'not-allowed' : 'pointer',
-                    fontSize: '0.85rem',
-                    fontWeight: 600,
-                    transition: 'all 0.2s ease'
-                }}
-                onMouseOver={(e) => !isCalculating && (e.target.style.background = 'rgba(0, 242, 255, 0.25)')}
-                onMouseOut={(e) => !isCalculating && (e.target.style.background = 'rgba(0, 242, 255, 0.15)')}
-            >
-                Recalculate Viewshed
-            </button>
-
-            {/* Progress Bar */}
-            <div style={{
-                height: '4px',
-                width: '100%',
-                background: 'rgba(255, 255, 255, 0.1)',
-                borderRadius: '2px',
-                overflow: 'hidden',
-                marginTop: '8px'
-            }}>
-                {isCalculating && (
-                    <div style={{
-                        height: '100%',
-                        width: '100%', // Indeterminate for now
-                        background: 'linear-gradient(90deg, transparent, #00f2ff, transparent)',
-                        backgroundSize: '200% 100%',
-                        animation: 'loading-bar 1.5s infinite linear'
-                    }} />
-                )}
-                {!isCalculating && progress > 0 && (
-                     <div style={{
-                        height: '100%',
-                        width: '100%', // Force full width when done
-                        background: '#00ff41', // Green for success/complete
-                        transition: 'width 0.3s ease, background-color 0.3s ease'
-                    }} />
-                )}
-            </div>
-            
-            <style>{`
-                @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-                @keyframes loading-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
-                
-                /* Custom purple slider styling */
-                input[type="range"].viewshed-slider {
-                    -webkit-appearance: none;
-                    appearance: none;
-                    background: transparent;
-                }
-                
-                /* Track - Webkit (Chrome, Safari) */
-                input[type="range"].viewshed-slider::-webkit-slider-track {
-                    width: 100%;
-                    height: 6px;
-                    background: rgba(255, 255, 255, 0.1);
-                    border-radius: 3px;
-                }
-                
-                /* Track - Firefox */
-                input[type="range"].viewshed-slider::-moz-range-track {
-                    width: 100%;
-                    height: 6px;
-                    background: rgba(255, 255, 255, 0.1);
-                    border-radius: 3px;
-                }
-                
-                /* Thumb - Webkit */
-                input[type="range"].viewshed-slider::-webkit-slider-thumb {
-                    -webkit-appearance: none;
-                    appearance: none;
-                    width: 16px;
-                    height: 16px;
-                    background: #a855f7;
-                    border-radius: 50%;
-                    cursor: pointer;
-                    box-shadow: 0 0 8px rgba(168, 85, 247, 0.5);
-                }
-                
-                /* Thumb - Firefox */
-                input[type="range"].viewshed-slider::-moz-range-thumb {
-                    width: 16px;
-                    height: 16px;
-                    background: #a855f7;
-                    border: none;
-                    border-radius: 50%;
-                    cursor: pointer;
-                    box-shadow: 0 0 8px rgba(168, 85, 247, 0.5);
-                }
-                
-                /* Progress fill - Webkit */
-                input[type="range"].viewshed-slider::-webkit-slider-runnable-track {
-                    background: linear-gradient(to right, #a855f7 0%, #a855f7 var(--value), rgba(255, 255, 255, 0.1) var(--value), rgba(255, 255, 255, 0.1) 100%);
-                }
-            `}</style>
+      {/* Header */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Mountain size={15} className="text-good" />
+          <h3 className="m-0 text-sm font-semibold text-ink tracking-tight">Viewshed</h3>
         </div>
-    );
+        <div className="flex items-center gap-1.5">
+          {isCalculating ? (
+            <Badge tone="accent">
+              <Loader2 size={11} className="animate-spin" />
+              Running
+            </Badge>
+          ) : progress > 0 && hasObserver ? (
+            <Badge tone="good">Ready</Badge>
+          ) : (
+            <Badge tone="neutral">Optical LOS</Badge>
+          )}
+          {isMobile && (
+            <Button
+              variant="ghost"
+              size="iconSm"
+              onClick={() => setIsMinimized((prev) => !prev)}
+              aria-label={isMinimized ? 'Expand viewshed controls' : 'Minimize viewshed controls'}
+            >
+              {isMinimized ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {(!isMobile || !isMinimized) && (
+        <>
+          {/* Visible Area KPI Summary */}
+          {viewshedStats && hasObserver && (
+            <div className="grid grid-cols-2 gap-2">
+              <div className="p-2 rounded-[8px] bg-surface border border-border">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Visible Area
+                </div>
+                <div className="text-xs font-mono font-semibold text-good tabular-nums mt-0.5 select-text">
+                  {isImperial
+                    ? `${(viewshedStats.visibleKm2 * 0.386102).toFixed(1)} mi²`
+                    : `${viewshedStats.visibleKm2.toFixed(1)} km²`}
+                </div>
+              </div>
+              <div className="p-2 rounded-[8px] bg-surface border border-border">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                  LOS Coverage
+                </div>
+                <div className="text-xs font-mono font-semibold text-ink tabular-nums mt-0.5 select-text">
+                  {viewshedStats.visiblePct.toFixed(1)}%
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Max Distance Slider */}
+          <div>
+            <FieldLabel htmlFor="viewshed-dist" label="Max Radius" value={distDisplay} />
+            <Slider
+              id="viewshed-dist"
+              ariaLabel="Viewshed Max Distance"
+              min={1000}
+              max={100000}
+              step={1000}
+              value={localDist}
+              color="#22c55e"
+              disabled={isCalculating}
+              onChange={handleChange}
+              onMouseUp={handleCommit}
+              onTouchEnd={handleCommit}
+            />
+          </div>
+
+          {/* Overlay Opacity */}
+          <div>
+            <FieldLabel
+              htmlFor="viewshed-opacity"
+              label="Overlay Opacity"
+              value={`${Math.round(overlayOpacity * 100)}%`}
+            />
+            <Slider
+              id="viewshed-opacity"
+              ariaLabel="Overlay Opacity"
+              min={0.15}
+              max={1}
+              step={0.05}
+              value={overlayOpacity}
+              onChange={(e) => setOverlayOpacity(Number(e.target.value))}
+            />
+          </div>
+
+          {/* Show Shadows Toggle */}
+          {setShowShadows && (
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-ink-secondary select-none">
+              <input
+                type="checkbox"
+                checked={showShadows}
+                onChange={(e) => setShowShadows(e.target.checked)}
+                className="accent-accent w-3.5 h-3.5 cursor-pointer"
+              />
+              <span>Tint obstructed shadow areas</span>
+            </label>
+          )}
+
+          {/* Recalculate */}
+          <Button
+            variant="subtle"
+            size="sm"
+            className="w-full"
+            disabled={isCalculating || !hasObserver}
+            onClick={onRecalculate}
+          >
+            {isCalculating ? (
+              <Loader2 size={13} className="animate-spin" />
+            ) : (
+              <RefreshCw size={13} />
+            )}
+            <span>{isCalculating ? 'Calculating…' : 'Recalculate Viewshed'}</span>
+          </Button>
+
+          {/* Progress Strip */}
+          {(isCalculating || (progress > 0 && hasObserver)) && (
+            <div className="h-1 w-full bg-surface rounded-full overflow-hidden">
+              {isCalculating ? (
+                <div
+                  className="h-full w-full bg-accent"
+                  style={{ animation: 'meshrf-pulse 1.2s ease-in-out infinite' }}
+                />
+              ) : (
+                <div className="h-full w-full bg-good transition-all duration-300" />
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
 };
 
 export default ViewshedControl;
