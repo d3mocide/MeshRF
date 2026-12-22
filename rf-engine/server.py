@@ -8,7 +8,7 @@ from slowapi.errors import RateLimitExceeded
 
 from dependencies import job_manager, limiter, tile_manager
 from errors import ElevationUnavailable
-from routers import analysis, elevation, tasks, optimization
+from routers import analysis, coverage, elevation, tasks, optimization
 
 
 @asynccontextmanager
@@ -37,6 +37,7 @@ app.add_middleware(
 
 # Include Routers
 app.include_router(analysis.router)
+app.include_router(coverage.router)
 app.include_router(elevation.router)
 app.include_router(tasks.router)
 app.include_router(optimization.router)

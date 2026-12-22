@@ -20,9 +20,9 @@ wrong number is worse than an error message.
 | Backend | `rf-engine/` | Python 3.13, FastAPI; scans in a process pool (`jobs.py`) |
 | Elevation | `rf-engine/dem.py` | Reads GeoTIFF/HGT from `data/<dataset>/` (rasterio) |
 
-Where each model runs: FSPL and Hata run in the browser. Bullington and
-server-side ITM run in `rf-engine`. Link Analysis ITM, RF Coverage and batch
-ITM run in WASM. Both ITMs are the same NTIA source
+Where each model runs: FSPL and Hata run in the browser. Bullington,
+server-side ITM and RF Coverage (`rf-engine/core/coverage.py`) run in
+`rf-engine`. Link Analysis ITM and batch ITM run in WASM. Both ITMs are the same NTIA source
 (`libmeshrf/vendor/itm`): compiled to WASM, and to `libitm.so` for
 rf-engine (`rf-engine/itm.py`, ctypes). Both are tested against NTIA's
 reference cases (`p2p.csv`).

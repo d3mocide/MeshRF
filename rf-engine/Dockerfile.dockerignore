@@ -5,7 +5,7 @@
 !libmeshrf/vendor/itm/src/
 !scripts/build-itm-native.sh
 rf-engine/.venv
-rf-engine/native
+rf-engine/native/*.so
 rf-engine/tests
 rf-engine/.pytest_cache
 rf-engine/**/__pycache__

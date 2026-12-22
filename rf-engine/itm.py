@@ -93,6 +93,15 @@ def _load():
                     ctypes.POINTER(ctypes.c_double), ctypes.POINTER(ctypes.c_long),
                 ]
                 f.restype = ctypes.c_int
+                dp, ip = ctypes.POINTER(ctypes.c_double), ctypes.POINTER(ctypes.c_int)
+                g = lib.meshrf_itm_ray
+                g.argtypes = [
+                    dp, ctypes.c_int, ctypes.c_double, ip, ctypes.c_int, ctypes.c_int,
+                    ctypes.c_double, ctypes.c_double, ctypes.c_int, ctypes.c_double, ctypes.c_double,
+                    ctypes.c_int, ctypes.c_double, ctypes.c_double, ctypes.c_int,
+                    ctypes.c_double, ctypes.c_double, ctypes.c_double, dp,
+                ]
+                g.restype = ctypes.c_int
                 _lib = lib
                 return _lib
         raise ITMUnavailable(
@@ -121,6 +130,30 @@ def make_pfl(elevations_m, step_m):
     pfl[1] = step_m
     pfl[2:] = z
     return pfl
+
+
+def ray_losses(z, step_m, out_k, first_nan, freq_mhz, tx_h_m, rx_h_m,
+               polarization=POLARIZATION_VERTICAL, epsilon=EPSILON_DEFAULT, sigma=SIGMA_DEFAULT,
+               climate=CLIMATE_DEFAULT, n_0=N_0_DEFAULT, mdvar=MDVAR_DEFAULT,
+               time_pct=50.0, loc_pct=50.0, sit_pct=50.0):
+    """ITM loss (dB) from z[0] to z[k] for every k in out_k, in one native call.
+
+    z: terrain along a ray, step_m apart. Points at or beyond first_nan (the
+    first missing elevation) and ITM rejections come back NaN. Equivalent to
+    p2p_loss(z[:k + 1], step_m, ...) per k; runs without the GIL.
+    """
+    lib = _load()
+    z = np.ascontiguousarray(z, dtype=np.float64)
+    out_k = np.ascontiguousarray(out_k, dtype=np.intc)
+    out = np.empty(out_k.size, dtype=np.float64)
+    dp, ip = ctypes.POINTER(ctypes.c_double), ctypes.POINTER(ctypes.c_int)
+    lib.meshrf_itm_ray(
+        z.ctypes.data_as(dp), int(z.size), float(step_m), out_k.ctypes.data_as(ip), int(out_k.size),
+        int(first_nan), float(tx_h_m), float(rx_h_m), int(climate), float(n_0), float(freq_mhz),
+        int(polarization), float(epsilon), float(sigma), int(mdvar),
+        float(time_pct), float(loc_pct), float(sit_pct), out.ctypes.data_as(dp),
+    )
+    return out
 
 
 def p2p_loss(elevations_m, step_m, freq_mhz, tx_h_m, rx_h_m,
