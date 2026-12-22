@@ -105,6 +105,8 @@ class ElevationClient:
 
         if len(all_elevations) == 256:
             all_elevations = self._fill_nodata(all_elevations, x, y, z)
+            if all_elevations is None:
+                return None
             logger.info(f"Successfully fetched elevation data from OpenTopoData ({self.dataset}): min={min(all_elevations):.1f}m, max={max(all_elevations):.1f}m")
             return {"elevation": all_elevations}
         else:
@@ -116,8 +118,9 @@ class ElevationClient:
 
         Nulls come from DEM voids, NODATA (commonly open water) and points
         beyond the dataset edge. Nearest-valid keeps coastlines and small
-        voids realistic; a fully-null tile (open ocean or outside the dataset)
-        falls back to 0 m. Either way it is logged, because a filled sample is
+        voids realistic. A fully-null tile is outside the dataset (NED stores
+        open water as 0, not NODATA) and returns None, so callers raise
+        instead of inventing terrain. Either way it is logged, because a filled sample is
         an estimate rather than a measurement.
         """
         grid = np.array([np.nan if v is None else float(v) for v in elevations]).reshape(size, size)
@@ -126,8 +129,8 @@ class ElevationClient:
         if n_missing == 0:
             return elevations
         if n_missing == grid.size:
-            logger.warning(f"Tile {z}/{x}/{y}: no elevation data in dataset '{self.dataset}' (outside coverage or all NODATA); using 0 m.")
-            return [0.0] * grid.size
+            logger.warning(f"Tile {z}/{x}/{y}: no elevation data in dataset '{self.dataset}' (outside coverage or all NODATA).")
+            return None
         _, (ri, ci) = ndimage.distance_transform_edt(missing, return_indices=True)
         filled = grid[ri, ci]
         logger.warning(f"Tile {z}/{x}/{y}: filled {n_missing}/{grid.size} NODATA samples from nearest valid neighbour.")

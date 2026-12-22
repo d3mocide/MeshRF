@@ -3,6 +3,7 @@ from pydantic import BaseModel, field_validator
 from typing import Optional, List
 from starlette.requests import Request
 from starlette.responses import Response
+from errors import ElevationUnavailable
 from dependencies import tile_manager, optimization_service, limiter
 import rf_physics
 
@@ -138,6 +139,8 @@ def optimize_location_endpoint(req: OptimizeRequest, request: Request):
             response["heatmap"] = heatmap_data
 
         return response
+    except ElevationUnavailable:
+        raise  # -> 422 via server.py
     except Exception as e:
         print(f"Optimize Error: {e}")
         from fastapi.responses import JSONResponse

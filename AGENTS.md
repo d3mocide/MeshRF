@@ -63,10 +63,14 @@ it pass.
 - **Units:** distances in m (km only inside FSPL/Hata formulas), frequency in
   MHz, power in dBm, gains in dBi, losses in dB. Put the unit in any new
   variable name where it's ambiguous (`dist_m`, `freq_mhz`).
-- **Missing elevation is not zero.** OpenTopoData returns `null` for NODATA
-  and out-of-coverage points. Handle it explicitly (see
-  `rf-engine/elevation_client.py`) and never let it silently become 0 m
-  inland.
+- **Missing elevation is not zero.** `rf-engine/dem.py` returns NaN for
+  NODATA and out-of-coverage points (OpenTopoData returns `null`).
+  `TileManager` raises `ElevationUnavailable` (HTTP 422) instead of inventing
+  a height. Never let it silently become 0 m. (NED stores open water as 0, so
+  real sea level is data, not a gap.)
+- **Terrain resolution is the dataset's.** rf-engine samples the GeoTIFFs
+  directly (`dem.py`, bilinear). Don't put a coarser grid between the DEM
+  and the physics; that is the bug that put summits 60-180 m too low.
 - Model validity ranges matter (for example, Hata is defined for 150-2000
   MHz and 1-20 km). Warn the user rather than extrapolating silently.
 
@@ -112,9 +116,12 @@ Everything is pinned. Don't add a dependency when a few lines of code will do.
 - Scans run in a `spawn` process pool, so job functions must be module-level
   and their arguments and results picklable. They report progress through
   `jobs._report`.
-- Elevation tiles are cached in memory and in `TILE_CACHE_DIR`
-  (`/app/cache/tiles`, the `rf_cache` volume). The cache is shared by the API
-  and worker processes.
+- Elevation comes from GeoTIFFs in `DEM_DIR` (default
+  `/data/$ELEVATION_DATASET`, `./data/opentopodata` mounted read-only). Each
+  process (API and every scan worker) opens its own file handles and keeps
+  a small in-memory block cache. If `DEM_DIR` has no files, `TileManager`
+  falls back to OpenTopoData (coarse, cached in `TILE_CACHE_DIR`, the
+  `rf_cache` volume) and logs a warning.
 - nginx resolves upstreams per request (`resolver` plus variables in
   `proxy_pass`). Keep it that way: a literal hostname in `proxy_pass` makes
   nginx refuse to start when that host isn't resolvable.
@@ -146,9 +153,10 @@ Everything is pinned. Don't add a dependency when a few lines of code will do.
   new ones. Fixing the existing ones is a welcome, separate change.
 - Open items from `Documentation/rf-simulator-audit.md` (BUG-1 to BUG-4,
   FEAT-1 to FEAT-3) are still unfixed.
-- When tile fetches fail (OpenTopoData down or timing out),
-  `TileManager.get_elevation` / `get_elevations_batch` still return 0.0 m
-  instead of an error. Don't build on that behaviour.
+- The frontend fills tiles that failed to load (now including 404 for
+  tiles outside the elevation data) with 0 m in `src/utils/tileStitcher.js`,
+  so RF Coverage near the data edge assumes sea level there. It should mark
+  them unknown instead.
 
 ## Procedures
 

@@ -9,5 +9,6 @@ requests
 msgpack
 mercantile
 Pillow
+rasterio
 sse-starlette
 slowapi

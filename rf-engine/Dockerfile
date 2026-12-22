@@ -2,7 +2,8 @@
 # inside this container (jobs.py) -- no separate worker or Redis.
 #
 # Every dependency ships manylinux wheels for amd64 and arm64, so no compiler
-# or system libraries are needed. Base image is pinned by digest; Dependabot
+# is needed. The rasterio wheel bundles GDAL but expects the system libexpat
+# (the manylinux policy excludes it). Base image is pinned by digest; Dependabot
 # proposes digest bumps (see .github/dependabot.yml).
 FROM python:3.13-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
 
@@ -12,6 +13,10 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
 WORKDIR /app
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends libexpat1 && \
+    rm -rf /var/lib/apt/lists/*
 
 # requirements.txt is a hashed lockfile generated from requirements.in.
 COPY requirements.txt .

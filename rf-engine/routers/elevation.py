@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, field_validator
 from starlette.requests import Request
 from starlette.responses import Response
+from errors import ElevationUnavailable
 from dependencies import tile_manager, limiter
 import io
 import numpy as np
@@ -71,6 +72,8 @@ def get_batch_elevation(req: BatchElevationRequest, request: Request):
             "status": "OK",
             "results": results
         }
+    except ElevationUnavailable:
+        raise  # -> 422 via server.py
     except ValueError as e:
         from fastapi.responses import JSONResponse
         return JSONResponse(
@@ -92,7 +95,11 @@ def get_elevation_tile(z: int, x: int, y: int):
     Serve elevation data as Terrain-RGB tiles.
     Format: height = -10000 + ((R * 256 * 256 + G * 256 + B) * 0.1)
     """
-    grid = tile_manager.get_interpolated_grid(x, y, z, size=256)
+    try:
+        grid = tile_manager.get_interpolated_grid(x, y, z, size=256)
+    except ElevationUnavailable:
+        # Tile entirely outside the elevation dataset.
+        return Response(status_code=404)
 
     # Encode to Terrain-RGB format
     # h = -10000 + (v * 0.1) => v = (h + 10000) * 10
