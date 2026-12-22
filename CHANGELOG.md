@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Basemaps failed to load in 2.0.0 (every map tile returned 500).** The tile proxy set the CARTO host after a `rewrite ... break`, which stops nginx from running the `set`, so tiles were requested from an empty host. A test now checks this ordering in `nginx.conf`.
+
+### Added
+
+- **Unraid templates** for both containers, with a setup guide (`unraid/`).
+
 ## [2.0.0] - 2026-12-21
 
 meshRF 2.0: two containers instead of five, and terrain at the full resolution of your data.
