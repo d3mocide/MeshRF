@@ -22,7 +22,10 @@ wrong number is worse than an error message.
 
 Where each model runs: FSPL and Hata run in the browser. Bullington and
 server-side ITM run in `rf-engine`. Link Analysis ITM, RF Coverage and batch
-ITM run in WASM.
+ITM run in WASM. Both ITMs are the same NTIA source
+(`libmeshrf/vendor/itm`): compiled to WASM, and to `libitm.so` for
+rf-engine (`rf-engine/itm.py`, ctypes). Both are tested against NTIA's
+reference cases (`p2p.csv`).
 
 ## Commands
 
@@ -32,6 +35,7 @@ npm run lint               # ESLint; must report 0 errors
 npm test                   # Vitest, includes the WASM golden-value test
 npm run build
 
+scripts/build-itm-native.sh  # native ITM for rf-engine (needs g++), once
 cd rf-engine
 uv venv && uv pip sync requirements-dev.txt
 pytest tests/ -W error::DeprecationWarning

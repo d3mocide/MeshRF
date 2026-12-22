@@ -71,6 +71,10 @@ jobs:
       - name: Install dependencies
         run: pip install --require-hashes -r requirements-dev.txt
 
+      # NTIA ITM shared library (same sources as the WASM engine).
+      - name: Build native ITM
+        run: ../scripts/build-itm-native.sh
+
       - name: Test
         run: pytest tests/ -v -W error::DeprecationWarning
 

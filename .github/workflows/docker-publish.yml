@@ -79,7 +79,7 @@ jobs:
 
           if [ "$FORCE_BUILD" = true ]; then
             add_to_matrix "." "" "Dockerfile" "core"
-            add_to_matrix "./rf-engine" "-rf-engine" "./rf-engine/Dockerfile" "rf-engine"
+            add_to_matrix "." "-rf-engine" "./rf-engine/Dockerfile" "rf-engine"
           else
             echo "Checking for changes relative to: $BASE_REF"
             
@@ -93,9 +93,9 @@ jobs:
               add_to_matrix "." "" "Dockerfile" "core"
             fi
 
-            # rf-engine changes
-            if git diff --name-only "$BASE_REF" HEAD | grep -q "^rf-engine/"; then
-              add_to_matrix "./rf-engine" "-rf-engine" "./rf-engine/Dockerfile" "rf-engine"
+            # rf-engine changes (it also compiles the vendored NTIA ITM)
+            if git diff --name-only "$BASE_REF" HEAD | grep -Eq "^(rf-engine/|libmeshrf/vendor/itm/|scripts/build-itm-native\.sh)"; then
+              add_to_matrix "." "-rf-engine" "./rf-engine/Dockerfile" "rf-engine"
             fi
           fi
 
