@@ -14,6 +14,20 @@ The engine downloads each registry at most every 10 minutes, in the
 background (the first download is started when the engine starts), and
 keeps the last good copy if a registry is unreachable.
 
+## In the app
+
+1. Click **Public Nodes** in the map toolbar (it only appears when the engine
+   has a source enabled). The filter button next to it picks sources, node
+   types and maximum age.
+2. Each node is drawn with a circle showing how precisely its position is
+   known. Click a node for its details (type, uncertainty, last heard,
+   radio settings).
+3. **Use as Node A / Use as Node B** asks for the antenna height above
+   ground before placing it. There is no default: guess it from the site
+   (roof, mast, tower). Positions known only to ±500 m or worse are flagged
+   in the card; treat any link to them as rough.
+4. The map's bottom bar credits the registries whose nodes are on screen.
+
 ## What the numbers mean (read before using a node in a link)
 
 - **Positions are as published.** `position_precision_m` is the radius the
