@@ -1,6 +1,5 @@
 from fastapi import APIRouter
 from pydantic import BaseModel, field_validator
-from typing import Optional, List
 from starlette.requests import Request
 from starlette.responses import Response
 from errors import ElevationUnavailable

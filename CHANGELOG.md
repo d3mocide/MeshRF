@@ -23,6 +23,14 @@ You can delete `./redis_data`, the `rf_cache` volume and `data/opentopodata/conf
 - **The OpenTopoData container.** `rf-engine` reads the elevation files directly (see Fixed), so the separate elevation service, our fork of it (`d3mocide/opentopodata`, now archived), its image `meshrf-opentopodata` and the on-disk tile cache are gone. There is deliberately no fallback elevation source: without files, terrain requests fail with a clear error instead of returning coarse or made-up heights.
 - **Redis and the Celery worker.** Multi-Site scans run in a process pool inside `rf-engine` (`JOB_WORKERS`, default 2), so other API requests stay responsive while a scan runs. The SSE progress protocol is unchanged.
   - Scan jobs are held in memory: a scan running during an engine restart reports an error and must be re-run. Unknown task ids now return an error event instead of staying "pending" forever.
+- **Unused code.** These are no longer part of the project:
+  - The browser RF coverage engine (`calculate_rf_coverage` in the WASM), which is replaced by the server-side engine.
+  - The unbound WASM site planner and its worker handlers.
+  - The broken native C++ test target (`libmeshrf/Dockerfile.test`, `main.cpp`).
+  - `greedy_coverage` and unused models in `rf-engine`.
+  - The icon generator script, along with stale sample files (`test_nodes.csv`, `rf-engine/test_optimize.json`, an old `public/rf-engine/meshrf/meshrf.js` copy).
+  
+  `public/meshrf.wasm` shrinks from 114 KB to 105 KB. ITM and viewshed outputs are byte-identical.
 
 ### Security
 

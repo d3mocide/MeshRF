@@ -43,8 +43,6 @@ export function runCases(M) {
     M._free(ptr); p.delete();
   }
   const { W, H, data } = DEM; const dp = put(data);
-  for (const pct of [10, 50, 90])
-    out[`coverage|${pct}`] = take(M.calculate_rf_coverage(dp, W, H, 32, 32, 10, 2, 915, 22, 3, 2.15, -130, 30, 60, 15, 0.005, 5, pct, pct, pct));
   out.viewshed = take(M.calculate_viewshed(dp, W, H, 32, 32, 10, 30, 60));
   M._free(dp);
   return out;

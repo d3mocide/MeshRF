@@ -203,6 +203,6 @@ Multi-site analysis returns a merged composite overlay. Individual node coverage
 | Marker + UI manager | `src/components/Map/layers/CoverageLayerManager.jsx` |
 | Unused BitmapLayer | `src/components/Map/RFCoverageLayer.js` |
 | Rendering (MapContainer) | `src/components/Map/MapContainer.jsx:185–266` |
-| WASM C++ core | `libmeshrf/src/meshrf_coverage.cpp` |
-| WASM bindings | `libmeshrf/src/bindings.cpp` |
+| Engine (2.0) | `rf-engine/core/coverage.py`, `rf-engine/routers/coverage.py` |
+| Old WASM C++ core | `libmeshrf/src/meshrf_coverage.cpp` (removed in 2.0) |
 | RF constants | `src/utils/rfConstants.js` |

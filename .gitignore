@@ -29,9 +29,6 @@ dist-ssr
 .env.local
 
 
-# Build Artifacts
-redis_data
-rf-engine/__pycache__/
 # Elevation files (many GB), see ELEVATION_GUIDE.md
 data/
 docker-compose-astro.yml
@@ -62,8 +59,6 @@ dist/
 # Jupyter Notebook checkpoints
 .ipynb_checkpoints/
 
-# Legacy SPLAT cache (no longer used)
-cache/
 libmeshrf/Makefile
 libmeshrf/cmake_install.cmake
 libmeshrf/CMakeCache.txt

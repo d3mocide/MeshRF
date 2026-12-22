@@ -4,7 +4,68 @@ An RF propagation, terrain analysis, and mesh planning workbench for LoRa networ
 
 meshRF is designed for **mission-critical availability**. It operates with **zero external API dependencies** for elevation data, reading your self-hosted GeoTIFFs directly at full native resolution (e.g. 10 m NED) — missing elevation returns an explicit error instead of silently assuming sea level.
 
+<<<<<<< HEAD
 ![meshRF 2.0 — 3D Link Analysis over Mount Hood](./public/meshrf-preview-2.0.png)
+=======
+![Link Analysis Demo](./public/meshrf-preview-1.7.3.png)
+
+## ✨ Core Pillars
+
+### 1. 📡 High-Fidelity RF Analysis
+
+- **Physics Authority**: All calculations use a dedicated Python backend or local WASM modules for maximum accuracy.
+- **Advanced Models**:
+  - **ITM (Longley-Rice)**: High-precision WASM physical modeling.
+  - **Bullington**: Terrain-aware diffraction (Backend).
+  - **Okumura-Hata / COST 231**: Empirical model for urban zones, covering 150-2000 MHz.
+  - **Free Space**: Baseline physics comparison.
+- **Model Selector**: Comparison tool to instantly switch between models for A/B testing.
+- **Asymmetric Links**: Configure unique hardware (power, gain, height) for **Node A** and **Node B** independently.
+- **Cable Loss Calculator**: Built-in engine to calculate real-world losses based on cable type and length.
+- **Dynamic Fresnel visualization**: Real-time 2D profiles showing LOS and Fresnel zone clearance using backend-generated geometry.
+
+### 2. 📍 Advanced Site Surveying
+
+- **Multi-Site Management**: Dedicated manager for maintaining and comparing lists of candidate sites.
+  - **Inter-Node Link Matrix**: Automatically analyse pairwise RF link quality (path loss, Fresnel clearance, Viable/Degraded/Blocked) between every selected site after a scan.
+  - **Marginal Coverage**: Per-site unique coverage percentage highlights redundant placements before deployment.
+  - **Mesh Topology**: BFS-based connectivity score, multi-hop relay detection, and all-pairs path table — see if your proposed network forms a true connected mesh.
+  - **Link Visualisation**: Coloured polylines drawn on the map between every site pair (cyan = viable, gold = degraded, red = blocked).
+- **Coverage Analysis**: Scan a radial area around your transmitter to identify optimal reception points based on LOS, Fresnel clearance, and signal strength.
+- **RF Coverage Simulator**: NTIA ITM coverage maps computed by the RF engine over the full-resolution 10 m terrain, out to 100 km.
+- **Viewshed Analysis**: Desktop-grade viewshed calculations with "Shadow Mode" visualization.
+- **Environment Tuning**: Fine-tune simulations with **Ground Type** ($\epsilon$, $\sigma$) and **Climate Zone** parameters for regional accuracy. Supports Sea Water, City/Industrial, Farmland, and more.
+- **Reliability Modes**: Select the ITM statistical confidence level — Best Case (10%), Typical (50%, default) or Reliable (90%) — to plan against median or worst-case conditions instead of a single fixed forecast.
+
+### 3. ⚡ Batch Operations & reporting
+
+- **Bulk Link Matrix**: Import CSVs (`Name, Lat, Lon`) to instantly compute link budgets for entire networks.
+- **Per-Node Hardware**: Optional CSV columns (antenna height, gain, TX power, device, antenna) let individual sites override the global config for realistic mixed-device meshes.
+- **Selectable Batch Model**: Run mesh reports with fast Bullington diffraction or full WASM ITM for terrain-accurate results that match Link Analysis.
+- **Automated Reporting**: Export detailed CSV reports containing RSSI, Signal Margin, Clearance, path loss, and the per-node parameters used.
+- **Context-Aware Guidance**: Every tool features built-in, interactive help banners that update based on your current mode, guiding you through workflows step-by-step.
+
+### 4. 📚 Documentation
+
+Detailed guides for specific tools:
+
+- [📖 link-analyzer.md](./Documentation/link-analyzer.md) - Point-to-point link budgets & Fresnel zones.
+- [📖 site-analyzer.md](./Documentation/site-analyzer.md) - **Site Finder** & **Multi-Site** tools.
+- [📖 viewshed.md](./Documentation/viewshed.md) - Optical LOS analysis.
+- [📖 rf-simulator.md](./Documentation/rf-simulator.md) - Coverage heatmap simulation.
+- [📖 interactions.md](./Documentation/interactions.md) - Tool workflows and "Locate Me".
+- [📖 batch-processing.md](./Documentation/batch-processing.md) - Bulk link analysis.
+- [📖 hardware-settings.md](./Documentation/hardware-settings.md) - Node configuration.
+- [📖 pwa-guide.md](./Documentation/pwa-guide.md) - Install on Desktop & Mobile.
+
+### 5. 📱 Progressive Web App (PWA)
+
+meshRF is fully installable on **Desktop (Chrome/Edge)** and **Mobile (iOS/Android)**.
+
+- **Offline Shell**: Loads instantly even without a network connection.
+- **Native Experience**: Runs in a standalone window without browser chrome.
+- **Dark Mode**: Optimized startup with no white flashes.
+>>>>>>> origin/main
 
 ---
 
@@ -162,8 +223,8 @@ The key stays strictly server-side: browsers request same-origin `/basemaps/...`
 Two containers: `app` (Nginx + UI) and `rf-engine`. The app container starts and serves the UI even when the engine is not up yet; API calls return 502 until it is.
 
 - **Frontend (`src/`)**: React 19, MapLibre GL JS (WebGL 2D/3D terrain + custom 3D link beam), Tailwind CSS v4, Vite 8, Vitest.
-- **WASM Engine (`libmeshrf/`)**: C++17 NTIA ITM and radial viewshed compiled with pinned Emscripten (`public/meshrf.wasm`), guarded by golden-value regression tests.
-- **RF Engine (`rf-engine/`)**: Python 3.13 + FastAPI + native NTIA ITM C++ extension reading local GeoTIFF DEMs directly at native resolution with bilinear interpolation, running Multi-Site scans and RF coverage in a `spawn` process pool (`JOB_WORKERS`), and returning explicit HTTP 422 errors when elevation data is unavailable.
+- **WASM Engine (`libmeshrf/`)**: C++17 NTIA ITM reference implementation and radial viewshed compiled with pinned Emscripten (`public/meshrf.wasm`), used in the browser for Link Analysis ITM, batch reports, and Viewshed, guarded by golden-value regression tests.
+- **RF Engine (`rf-engine/`)**: Python 3.13 + FastAPI + native NTIA ITM C++ extension providing backend propagation models (NTIA ITM, Bullington), server-side RF coverage maps (`POST /coverage`), and Multi-Site scans in a `spawn` process pool (`JOB_WORKERS`). Reads local GeoTIFF DEMs directly at native resolution with bilinear interpolation and returns explicit HTTP 422 errors when elevation data is unavailable.
 
 ---
 
