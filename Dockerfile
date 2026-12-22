@@ -1,16 +1,19 @@
-# Stage 1: Base (Dependencies)
-FROM node:24-alpine as base
+# Base images are pinned by digest; Dependabot proposes digest bumps
+# (see .github/dependabot.yml).
+
+# Stage 1: Base (Dependencies). Also the target used by docker-compose.dev.yml.
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS base
 WORKDIR /app
-COPY package*.json ./
-RUN npm install
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci --no-audit --no-fund
 
 # Stage 2: Builder (Production Build)
-FROM base as builder
+FROM base AS builder
 COPY . .
 RUN npm run build
 
-# Stage 2: Production Runner
-FROM nginx:alpine
+# Stage 3: Production Runner (nginx stable)
+FROM nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
 
 # Copy build artifacts to Nginx html directory
 COPY --from=builder /app/dist /usr/share/nginx/html

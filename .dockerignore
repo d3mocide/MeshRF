@@ -13,3 +13,8 @@ rf-engine/__pycache__
 .env
 .venv
 site
+rf-engine
+libmeshrf/build_wasm
+opentopodata
+Documentation
+*.md
