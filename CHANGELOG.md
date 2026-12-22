@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The map's background worker failed to load in production ("Failed to load module script ... application/octet-stream").** nginx served MapLibre's `.mjs` worker without a JavaScript MIME type. It is now served as `text/javascript`.
 - **Basemaps failed to load in 2.0.0 (every map tile returned 500).** The tile proxy set the CARTO host after a `rewrite ... break`, which stops nginx from running the `set`, so tiles were requested from an empty host. A test now checks this ordering in `nginx.conf`.
 
 ### Added
