@@ -1,67 +1,54 @@
 import React from 'react';
+import { ChevronRight, Star } from 'lucide-react';
+import { useUI } from '../../../../context/UIContext';
 
 const ResultRow = ({ node, index, onCenter }) => {
-    return (
-        <div
-            style={{
-                display: 'flex',
-                alignItems: 'center',
-                background: 'rgba(255, 255, 255, 0.03)',
-                border: '1px solid rgba(255, 255, 255, 0.05)',
-                borderRadius: '6px',
-                padding: '12px',
-                marginBottom: '8px',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease'
-            }}
-            onClick={() => onCenter(node)}
-            onMouseOver={e => {
-                e.currentTarget.style.background = 'rgba(0, 242, 255, 0.1)';
-                e.currentTarget.style.borderColor = 'rgba(0, 242, 255, 0.3)';
-            }}
-            onMouseOut={e => {
-                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.03)';
-                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.05)';
-            }}
-        >
-            {/* Rank Badge */}
-            <div style={{
-                width: '28px', height: '28px',
-                borderRadius: '50%',
-                background: 'rgba(0, 242, 255, 0.15)',
-                border: '1px solid rgba(0, 242, 255, 0.5)',
-                color: '#00f2ff',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontWeight: 'bold',
-                marginRight: '12px',
-                fontSize: '0.9em'
-            }}>
-                {index + 1}
-            </div>
+  const { units } = useUI();
+  const isImperial = units === 'imperial';
 
-            {/* Info */}
-            <div style={{ flexGrow: 1 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '2px' }}>
-                    <span style={{ color: '#00f2ff', fontWeight: 700, fontSize: '1.1em' }}>{node.score}</span>
-                    <span style={{ color: '#bbb', fontSize: '0.9em' }}>Score</span>
-                </div>
-                <div style={{ fontSize: '0.9em', color: '#ccc' }}>
-                    Elev: <span style={{ color: '#fff' }}>{Math.round(node.elevation)}m</span>
-                    {node.prominence > 5 && (
-                        <span style={{ marginLeft: '8px', color: '#ffd700', fontSize: '0.85em' }}>
-                            ★ Prom: {Math.round(node.prominence)}m
-                        </span>
-                    )}
-                </div>
-                <div style={{ fontSize: '0.75em', color: '#666', fontFamily: 'monospace', marginTop: '2px' }}>
-                    {node.lat.toFixed(5)}, {node.lon.toFixed(5)}
-                </div>
-            </div>
+  const elevStr = isImperial
+    ? `${Math.round(node.elevation * 3.28084)} ft`
+    : `${Math.round(node.elevation)} m`;
+  const promStr = isImperial
+    ? `${Math.round(node.prominence * 3.28084)} ft`
+    : `${Math.round(node.prominence)} m`;
 
-            {/* Arrow */}
-            <div style={{ color: '#444' }}>›</div>
+  return (
+    <button
+      type="button"
+      onClick={() => onCenter(node)}
+      className="w-full text-left flex items-center gap-3 p-2.5 rounded-[8px] bg-surface/60 border border-border hover:bg-surface hover:border-border-strong transition-colors cursor-pointer mb-2"
+    >
+      <div className="w-7 h-7 shrink-0 rounded-full bg-accent-soft border border-accent/40 text-accent flex items-center justify-center text-xs font-mono font-bold tabular-nums">
+        {index + 1}
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <div className="flex items-baseline gap-1.5">
+          <span className="text-sm font-mono font-bold text-accent tabular-nums">
+            {node.score}
+          </span>
+          <span className="text-[11px] text-ink-muted">Score</span>
         </div>
-    );
+        <div className="flex flex-wrap items-center gap-x-2 text-xs text-ink-secondary font-mono tabular-nums mt-0.5">
+          <span>
+            <span className="font-sans text-ink-muted">Elev:</span> {elevStr}
+          </span>
+          {node.prominence > 5 && (
+            <span className="inline-flex items-center gap-0.5 text-warn text-[11px]">
+              <Star size={10} className="fill-current" />
+              Prom: {promStr}
+            </span>
+          )}
+        </div>
+        <div className="text-[10px] text-ink-muted font-mono tabular-nums mt-0.5 select-text">
+          {node.lat.toFixed(5)}, {node.lon.toFixed(5)}
+        </div>
+      </div>
+
+      <ChevronRight size={15} className="text-ink-muted shrink-0" />
+    </button>
+  );
 };
 
 export default ResultRow;

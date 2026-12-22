@@ -1,145 +1,149 @@
 import React from 'react';
+import { HelpCircle, ChevronUp } from 'lucide-react';
 import { HELP_CONTENT } from '../../../data/helpContent';
+import { useUI } from '../../../context/UIContext';
 
-const GuidanceOverlays = ({ 
-    toolMode, 
-    nodes, 
-    optimizeState, 
-    isMobile,
-    viewshedObserver,
-    rfObserver,
-    siteAnalysisMode,
-    // Help Toggles
-    linkHelp, setLinkHelp,
-    elevationHelp, setElevationHelp,
-    viewshedHelp, setViewshedHelp,
-    rfHelp, setRFHelp,
-    isResultsVisible
+const GuidanceOverlays = ({
+  toolMode,
+  nodes,
+  optimizeState,
+  isMobile,
+  viewshedObserver,
+  rfObserver,
+  siteAnalysisMode,
+  linkHelp,
+  setLinkHelp,
+  elevationHelp,
+  setElevationHelp,
+  viewshedHelp,
+  setViewshedHelp,
+  rfHelp,
+  setRFHelp,
+  isResultsVisible,
 }) => {
-    if (isResultsVisible) return null;
+  const { sidebarIsOpen } = useUI();
 
-    const overlayStyle = {
-        position: 'absolute',
-        top: isMobile ? '120px' : 'auto',
-        bottom: isMobile ? 'auto' : 'calc(40px + env(safe-area-inset-bottom))',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        zIndex: 1000,
-        background: 'rgba(10, 10, 15, 0.95)',
-        backdropFilter: 'blur(10px)',
-        WebkitBackdropFilter: 'blur(10px)',
-        border: '1px solid #00f2ff88',
-        borderRadius: '12px',
-        padding: '12px 24px',
-        color: '#fff',
-        boxShadow: '0 8px 32px rgba(0,0,0,0.8)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: '4px',
-        animation: 'slideUp 0.3s ease-out',
-        minWidth: '280px',
-        maxWidth: '90vw'
+  if (isResultsVisible) return null;
+
+  let activeGuide = null;
+  if (toolMode === 'link' && nodes.length < 2) {
+    activeGuide = {
+      key: 'link',
+      isOpen: linkHelp,
+      toggle: setLinkHelp,
+      dotClass: 'bg-good',
+      prompt:
+        nodes.length === 0
+          ? 'Click the map to place Transmitter (Node A)'
+          : 'Click the map to place Receiver (Node B)',
     };
-
-    const renderHelpContent = (contentKey, isOpen, toggleHelp, titleColor = '#00f2ff') => {
-        const content = HELP_CONTENT[contentKey];
-        if (!content) return null;
-
-        return (
-            <div style={{width: '100%'}}>
-                <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '20px' }}>
-                    <div style={{ fontSize: '14px', fontWeight: 'bold', color: titleColor }}>
-                        {content.title}
-                    </div>
-                    <div 
-                      onClick={() => toggleHelp(!isOpen)}
-                      style={{ 
-                          cursor: 'pointer', 
-                          color: titleColor,
-                          fontSize: '14px', 
-                          padding: '4px 8px',
-                          background: 'rgba(255,255,255,0.05)',
-                          borderRadius: '4px',
-                          fontWeight: 'bold',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px'
-                      }}
-                    >
-                        <span>{isOpen ? 'Hide' : 'Help'}</span>
-                    </div>
-                </div>
-                
-                {!isOpen && (
-                  <div style={{ fontSize: '14px', color: '#ccc', textAlign: 'center' }}>
-                      {content.summary}
-                  </div>
-                )}
-    
-                {isOpen && (
-                    <div style={{ 
-                        marginTop: '12px', 
-                        fontSize: '0.85em', 
-                        color: '#ddd', 
-                        borderTop: '1px solid rgba(255,255,255,0.1)', 
-                        paddingTop: '12px',
-                        whiteSpace: 'normal',
-                        wordBreak: 'break-word',
-                        width: '100%'
-                    }}>
-                        <div style={{ fontWeight: 'bold', color: titleColor, marginBottom: '4px' }}>{content.title}</div>
-                        <div style={{ marginBottom: '8px' }}>{content.summary}</div>
-                        <ul style={{ paddingLeft: '18px', margin: 0, color: '#bbb' }}>
-                            {content.steps.map((step, idx) => (
-                                <li key={idx}><strong>{step}</strong></li>
-                            ))}
-                            {content.extra && (
-                                <li style={{ marginTop: '4px', color: titleColor }}>{content.extra}</li>
-                            )}
-                        </ul>
-                    </div>
-                )}
-            </div>
-        );
+  } else if (
+    toolMode === 'optimize' &&
+    siteAnalysisMode === 'auto' &&
+    !optimizeState.loading &&
+    (optimizeState.ghostNodes?.length ?? 0) === 0
+  ) {
+    activeGuide = {
+      key: 'coverage',
+      isOpen: elevationHelp,
+      toggle: setElevationHelp,
+      dotClass: 'bg-accent',
+      prompt: optimizeState.center
+        ? 'Move cursor to size radius, then click to scan'
+        : 'Click the map to place your Transmitter center',
     };
+  } else if (toolMode === 'optimize' && siteAnalysisMode === 'manual') {
+    activeGuide = {
+      key: 'multiSite',
+      isOpen: elevationHelp,
+      toggle: setElevationHelp,
+      dotClass: 'bg-accent',
+      prompt: 'Click map locations or import CSV to compare candidate sites',
+    };
+  } else if (toolMode === 'viewshed' && !viewshedObserver) {
+    activeGuide = {
+      key: 'viewshed',
+      isOpen: viewshedHelp,
+      toggle: setViewshedHelp,
+      dotClass: 'bg-[#a855f7]',
+      prompt: 'Click the map to place Viewshed observer',
+    };
+  } else if (toolMode === 'rf_coverage' && !rfObserver) {
+    activeGuide = {
+      key: 'rfSimulator',
+      isOpen: rfHelp,
+      toggle: setRFHelp,
+      dotClass: 'bg-[#f97316]',
+      prompt: 'Click the map to run RF propagation simulation',
+    };
+  }
 
-    return (
-        <>
-        {/* Contextual Guidance Overlays */}
-        {toolMode === 'link' && nodes.length < 2 && (
-            <div style={{ ...overlayStyle, border: '1px solid #00ff4188' }}>
-                {renderHelpContent('link', linkHelp, setLinkHelp, '#00ff41')}
-            </div>
-        )}
-    
-        {/* Elevation Scan (Auto Mode) */}
-        {toolMode === 'optimize' && siteAnalysisMode === 'auto' && !optimizeState.loading && optimizeState.ghostNodes?.length === 0 && (
-            <div style={overlayStyle}>
-                {renderHelpContent('coverage', elevationHelp, setElevationHelp, '#00f2ff')}
-            </div>
-        )}
+  if (!activeGuide) return null;
 
-        {/* Multi-Site Manager (Manual Mode) */}
-        {toolMode === 'optimize' && siteAnalysisMode === 'manual' && (
-            <div style={overlayStyle}>
-                {renderHelpContent('multiSite', elevationHelp, setElevationHelp, '#00f2ff')}
+  const content = HELP_CONTENT[activeGuide.key];
+  if (!content) return null;
+
+  // Center relative to the visible map area on desktop
+  const centerLeftStyle =
+    !isMobile && sidebarIsOpen ? 'calc(50% + 156px)' : '50%';
+
+  return (
+    <div
+      style={{
+        left: centerLeftStyle,
+        bottom: isMobile ? 'calc(var(--safe-area-bottom) + 56px)' : 'calc(var(--safe-area-bottom) + 56px)',
+        animation: 'meshrf-slide-up 0.2s ease-out',
+      }}
+      className="fixed -translate-x-1/2 z-[500] max-w-[min(92vw,440px)] w-max pointer-events-auto"
+    >
+      <div className="rounded-[10px] bg-panel backdrop-blur-md border border-border shadow-island px-3.5 py-2 text-ink">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className={['w-2 h-2 rounded-full shrink-0', activeGuide.dotClass].join(' ')} />
+            <span className="text-xs font-medium text-ink truncate">
+              {activeGuide.prompt}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => activeGuide.toggle(!activeGuide.isOpen)}
+            aria-expanded={activeGuide.isOpen}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-surface border border-border text-[11px] font-semibold text-ink-secondary hover:text-ink hover:border-border-strong transition-colors cursor-pointer shrink-0"
+          >
+            {activeGuide.isOpen ? (
+              <>
+                <ChevronUp size={12} />
+                <span>Hide</span>
+              </>
+            ) : (
+              <>
+                <HelpCircle size={12} />
+                <span>Guide</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {activeGuide.isOpen && (
+          <div className="mt-2.5 pt-2.5 border-t border-border text-xs text-ink-secondary space-y-2 max-w-[380px] whitespace-normal">
+            <div>
+              <div className="font-semibold text-ink">{content.title}</div>
+              <p className="text-ink-muted mt-0.5 m-0">{content.summary}</p>
             </div>
+            <ul className="list-disc pl-4 space-y-1 m-0 text-[11px]">
+              {content.steps.map((step, idx) => (
+                <li key={idx}>{step}</li>
+              ))}
+              {content.extra && (
+                <li className="text-accent font-medium">{content.extra}</li>
+              )}
+            </ul>
+          </div>
         )}
-    
-        {((toolMode === 'viewshed' && !viewshedObserver) || (toolMode === 'rf_coverage' && !rfObserver)) && (
-            <div style={{
-                ...overlayStyle,
-                border: toolMode === 'viewshed' ? '1px solid #a855f788' : '1px solid #ff6b0088',
-            }}>
-                {toolMode === 'viewshed'
-                    ? renderHelpContent('viewshed', viewshedHelp, setViewshedHelp, '#a855f7')
-                    : renderHelpContent('rfSimulator', rfHelp, setRFHelp, '#ff6b00')
-                }
-            </div>
-        )}
-        </>
-    );
+      </div>
+    </div>
+  );
 };
 
 export default GuidanceOverlays;

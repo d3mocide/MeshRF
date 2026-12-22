@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
@@ -7,15 +7,15 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <title>MeshRF</title>
+    <title>meshRF</title>
     <meta
       name="description"
-      content="MeshRF is an advanced RF planning and analysis tool."
+      content="meshRF is an RF propagation and link-planning tool for LoRa mesh networks."
     />
-    <meta property="og:title" content="MeshRF" />
+    <meta property="og:title" content="meshRF" />
     <meta
       property="og:description"
-      content="MeshRF is an advanced RF planning and analysis tool."
+      content="meshRF is an RF propagation and link-planning tool for LoRa mesh networks."
     />
     <!-- PWA / iOS Meta Tags -->
     <meta name="mobile-web-app-capable" content="yes" />
@@ -25,51 +25,60 @@
     />
     <meta name="apple-mobile-web-app-title" content="meshRF" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#0a0a0f" />
+    <meta name="theme-color" content="#09090b" />
 
     <!-- Runtime Environment Variables (Docker) -->
     <script src="/env-config.js"></script>
+    <script>
+      try {
+        var savedTheme = localStorage.getItem('meshrf-theme');
+        if (savedTheme === 'light' || savedTheme === 'dark') {
+          document.documentElement.dataset.theme = savedTheme;
+        }
+      } catch (_) {}
+    </script>
   </head>
   <style>
     body {
       margin: 0;
-      background: #0a0a0f;
-      color: #fff;
-      overscroll-behavior: none; /* Prevent bounce on Mac/iOS */
+      background: #09090b;
+      color: #fafafa;
+      overscroll-behavior: none;
+    }
+    html[data-theme="light"] body {
+      background: #f4f5f7;
+      color: #0f172a;
     }
     .loader-container {
       display: flex;
-      flex-direction: column; /* Stack vertically */
+      flex-direction: column;
       justify-content: center;
       align-items: center;
       height: 100dvh;
       width: 100vw;
-      gap: 24px; /* Space between text and spinner */
+      gap: 20px;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
     }
-    h1 {
+    .loader-title {
       margin: 0;
-      font-size: 32px;
+      font-size: 26px;
       font-weight: 700;
-      color: #00f2ff; /* Neon Cyan */
-      letter-spacing: 1px;
+      letter-spacing: -0.02em;
       display: flex;
       align-items: center;
-      gap: 12px;
-      text-shadow: 0 0 15px rgba(0, 242, 255, 0.4);
+      gap: 10px;
     }
     .img-logo {
-      width: 32px;
-      height: 32px;
-      filter: drop-shadow(0 0 8px rgba(0, 242, 255, 0.6));
+      width: 28px;
+      height: 28px;
     }
     .spinner {
-      width: 40px;
-      height: 40px;
-      border: 3px solid rgba(0, 242, 255, 0.1);
-      border-left-color: #00f2ff;
+      width: 32px;
+      height: 32px;
+      border: 2.5px solid rgba(96, 165, 250, 0.2);
+      border-top-color: #60a5fa;
       border-radius: 50%;
-      animation: spin 1s linear infinite;
-      box-shadow: 0 0 15px rgba(0, 242, 255, 0.2);
+      animation: spin 0.9s linear infinite;
     }
     @keyframes spin {
       to {
@@ -80,8 +89,8 @@
   <body>
     <div id="root">
       <div class="loader-container">
-        <h1>
-          <img src="/icon.svg" class="img-logo" alt="Logo" />
+        <h1 class="loader-title">
+          <img src="/icon.svg" class="img-logo" alt="meshRF" />
           meshRF
         </h1>
         <div class="spinner"></div>

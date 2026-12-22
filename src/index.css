@@ -1,151 +1,131 @@
+@import "tailwindcss";
 @import "./styles/variables.css";
 
-html, body {
-  margin: 0;
-  padding: 0;
-  background-color: #0a0a0f;
-  color: #ffffff;
-  font-family: system-ui, -apple-system, sans-serif;
-  overflow: hidden;
-  height: 100dvh;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-user-select: none;
-  user-select: none;
-  overscroll-behavior: none;
+@theme {
+  --color-canvas: var(--bg-canvas);
+  --color-panel: var(--bg-panel);
+  --color-panel-solid: var(--bg-panel-solid);
+  --color-surface: var(--bg-surface);
+  --color-surface-hover: var(--bg-surface-hover);
+  --color-border: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--signal-good);
+  --color-good-soft: var(--signal-good-soft);
+  --color-warn: var(--signal-warn);
+  --color-warn-soft: var(--signal-warn-soft);
+  --color-bad: var(--signal-bad);
+  --color-bad-soft: var(--signal-bad-soft);
+
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --shadow-island: var(--shadow-island);
+  --shadow-popover: var(--shadow-popover);
 }
 
-/* Leaflet map fix for layout */
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #root {
+    width: 100%;
+    height: 100dvh;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Leaflet map container */
 .leaflet-container {
   width: 100%;
   height: 100%;
-}
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-#root {
-  width: 100%;
-  height: 100dvh;
+  background: var(--bg-canvas);
+  font-family: var(--font-sans);
 }
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 10px;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 242, 255, 0.3);
-  border-radius: 10px;
+  background: var(--border-subtle);
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 242, 255, 0.5);
+  background: var(--text-muted);
 }
-
-/* Batch Node Selection Animations */
-@keyframes pulse-green {
-  0%,
-  100% {
-    box-shadow: 0 0 8px rgba(0, 255, 65, 0.6);
-    transform: scale(1);
-  }
-  50% {
-    box-shadow: 0 0 20px rgba(0, 255, 65, 1);
-    transform: scale(1.1);
-  }
-}
-
-@keyframes pulse-red {
-  0%,
-  100% {
-    box-shadow: 0 0 8px rgba(255, 0, 0, 0.6);
-    transform: scale(1);
-  }
-  50% {
-    box-shadow: 0 0 20px rgba(255, 0, 0, 1);
-    transform: scale(1.1);
-  }
-}
-
-.batch-node-selected-tx {
-  animation: pulse-green 1.5s ease-in-out infinite;
-}
-
-.batch-node-selected-rx {
-  animation: pulse-red 1.5s ease-in-out infinite;
-}
-
-/* Batch Nodes Panel Scrollbar */
-.batch-nodes-scrollable::-webkit-scrollbar {
-  width: 8px;
-}
-
-.batch-nodes-scrollable::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 4px;
-}
-
-.batch-nodes-scrollable::-webkit-scrollbar-thumb {
-  background: rgba(0, 242, 255, 0.3);
-  border-radius: 4px;
-}
-
-.batch-nodes-scrollable::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 242, 255, 0.5);
-}
-
-/* Guidance Overlay Slide-Up Animation */
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-}
-
 
 /* Dark Mode Map Filter (Invert Light Map to get Dark with Colors) */
 .dark-mode-tiles {
   filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
 }
 
-/* Mobile Layout Fixes */
-@media (max-width: 768px) {
-  /* Push Zoom Control down to avoid top toolbar overlap (iOS PWA) */
-  .leaflet-top.leaflet-right {
-    margin-top: calc(env(safe-area-inset-top, 0px) + 60px);
-  }
+/* ===== LEAFLET CONTROLS, POPUP & TOOLTIP STYLING ===== */
+
+.leaflet-control-attribution {
+  background: var(--bg-panel) !important;
+  color: var(--text-muted) !important;
+  backdrop-filter: blur(8px);
+  border-top-left-radius: 6px;
+  border-top: 1px solid var(--border-subtle);
+  border-left: 1px solid var(--border-subtle);
+  font-size: 10px !important;
+  padding: 2px 6px !important;
 }
 
-/* ===== LEAFLET POPUP & TOOLTIP STYLING ===== */
+.leaflet-control-attribution a {
+  color: var(--text-secondary) !important;
+}
 
 .leaflet-popup-content-wrapper,
-.leaflet-container .leaflet-popup-content-wrapper,
-.leaflet-popup-tip {
-  background: rgba(10, 10, 18, 0.95) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
-  color: #fff !important;
-  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.5) !important;
-  border: 1px solid rgba(0, 242, 255, 0.3) !important;
-  border-radius: 8px !important;
+.leaflet-container .leaflet-popup-content-wrapper {
+  background: var(--bg-panel) !important;
+  backdrop-filter: blur(var(--backdrop-blur)) !important;
+  -webkit-backdrop-filter: blur(var(--backdrop-blur)) !important;
+  color: var(--text-primary) !important;
+  box-shadow: var(--shadow-island) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--radius-lg) !important;
 }
 
 .leaflet-popup-content,
 .leaflet-container .leaflet-popup-content {
   margin: 10px 14px !important;
-  line-height: 1.5 !important;
-  color: #fff !important;
+  line-height: 1.45 !important;
+  color: var(--text-primary) !important;
+  font-size: 13px !important;
 }
 
 .leaflet-popup-tip-container {
@@ -153,42 +133,36 @@ html, body {
 }
 
 .leaflet-container a.leaflet-popup-close-button {
-  color: #00f2ff !important;
-  font-size: 20px;
-  font-weight: 700;
-  padding: 4px 8px 0 0;
+  color: var(--text-muted) !important;
+  font-size: 18px;
+  font-weight: 600;
+  padding: 4px 6px 0 0;
   right: 4px;
   top: 4px;
   width: 24px;
   height: 24px;
-  opacity: 0.6;
-  transition: opacity 0.15s;
+  transition: color 0.15s ease;
 }
 
 .leaflet-container a.leaflet-popup-close-button:hover {
-  opacity: 1 !important;
-  background: rgba(0, 242, 255, 0.1) !important;
-  border-radius: 4px;
+  color: var(--text-primary) !important;
 }
 
-/* Leaflet Tooltip Styling */
 .leaflet-tooltip,
 .leaflet-container .leaflet-tooltip {
-  background: rgba(10, 10, 18, 0.95) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
-  border: 1px solid rgba(0, 242, 255, 0.4) !important;
-  border-radius: 6px !important;
-  box-shadow: 0 4px 12px rgba(0, 242, 255, 0.2), 
-              0 0 20px rgba(0, 242, 255, 0.1) !important;
-  color: #fff !important;
-  padding: 6px 10px !important;
+  background: var(--bg-panel) !important;
+  backdrop-filter: blur(var(--backdrop-blur)) !important;
+  -webkit-backdrop-filter: blur(var(--backdrop-blur)) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: var(--radius-sm) !important;
+  box-shadow: var(--shadow-island) !important;
+  color: var(--text-primary) !important;
+  padding: 5px 9px !important;
   font-size: 12px !important;
   font-weight: 500 !important;
   white-space: nowrap !important;
 }
 
-/* Hide tooltip pointer/arrow */
 .leaflet-tooltip-top:before,
 .leaflet-tooltip-bottom:before,
 .leaflet-tooltip-left:before,
@@ -197,146 +171,144 @@ html, body {
   display: none !important;
 }
 
-/* Ensure all tooltip panes use dark theme */
-.leaflet-tooltip-pane .leaflet-tooltip {
-  background-color: rgba(10, 10, 18, 0.95) !important;
-}
-
-/* Custom SVG Marker Icon Styling */
 .custom-marker-icon {
   background: none !important;
   border: none !important;
 }
 
 .custom-marker-icon svg {
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
 }
-
-
-
-
 
 /* Hide Number Input Spinners */
-input[type=number]::-webkit-inner-spin-button, 
-input[type=number]::-webkit-outer-spin-button { 
-  -webkit-appearance: none; 
-  margin: 0; 
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
-input[type=number] {
+input[type="number"] {
   -moz-appearance: textfield;
   appearance: textfield;
 }
 
-/* Custom Slider Styling (Cyberpunk Neon) */
-input[type=range] {
+/* Clean Cartographic Studio Range Slider */
+input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
   background: transparent;
-  margin: 10px 0;
+  margin: 6px 0;
   --range-progress: 0%;
-  --range-color: var(--color-primary);
+  --range-color: var(--accent);
 }
 
-input[type=range]:focus {
-  outline: none;
-}
-
-/* Track */
-input[type=range]::-webkit-slider-runnable-track {
+input[type="range"]::-webkit-slider-runnable-track {
   width: 100%;
-  height: 6px;
+  height: 5px;
   cursor: pointer;
   background: linear-gradient(
-    to right, 
-    var(--range-color) 0%, 
-    var(--range-color) var(--range-progress), 
-    rgba(255, 255, 255, 0.1) var(--range-progress), 
-    rgba(255, 255, 255, 0.1) 100%
+    to right,
+    var(--range-color) 0%,
+    var(--range-color) var(--range-progress),
+    var(--border-subtle) var(--range-progress),
+    var(--border-subtle) 100%
   );
-  border-radius: 3px;
-  border: none;
-  transition: all 0.2s ease;
+  border-radius: 999px;
 }
 
-input[type=range]:hover::-webkit-slider-runnable-track {
-  background: linear-gradient(
-    to right, 
-    var(--range-color) 0%, 
-    var(--range-color) var(--range-progress), 
-    rgba(255, 255, 255, 0.15) var(--range-progress), 
-    rgba(255, 255, 255, 0.15) 100%
-  );
-}
-
-/* Thumb */
-input[type=range]::-webkit-slider-thumb {
+input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
-  height: 18px;
-  width: 18px;
+  height: 15px;
+  width: 15px;
   border-radius: 50%;
   background: var(--range-color);
   cursor: pointer;
-  margin-top: -6px; /* (track-height / 2) - (thumb-height / 2) */
-  box-shadow: 0 0 6px var(--range-color);
-  border: 2px solid #fff;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  margin-top: -5px;
+  border: 2px solid var(--bg-panel-solid);
+  box-shadow: 0 0 0 1px var(--range-color), 0 2px 4px rgba(0, 0, 0, 0.3);
+  transition: transform 0.12s ease;
 }
 
-input[type=range]:active::-webkit-slider-thumb {
-  transform: scale(1.2);
-  box-shadow: 0 0 10px var(--range-color);
+input[type="range"]:hover::-webkit-slider-thumb,
+input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.12);
 }
 
-/* Firefox Support */
-input[type=range]::-moz-range-track {
+input[type="range"]::-moz-range-track {
   width: 100%;
-  height: 6px;
+  height: 5px;
   cursor: pointer;
   background: linear-gradient(
-    to right, 
-    var(--range-color) 0%, 
-    var(--range-color) var(--range-progress), 
-    rgba(255, 255, 255, 0.1) var(--range-progress), 
-    rgba(255, 255, 255, 0.1) 100%
+    to right,
+    var(--range-color) 0%,
+    var(--range-color) var(--range-progress),
+    var(--border-subtle) var(--range-progress),
+    var(--border-subtle) 100%
   );
-  border-radius: 3px;
+  border-radius: 999px;
 }
-input[type=range]::-moz-range-thumb {
-  height: 14px;
-  width: 14px;
+
+input[type="range"]::-moz-range-thumb {
+  height: 13px;
+  width: 13px;
   border-radius: 50%;
   background: var(--range-color);
   cursor: pointer;
-  border: 2px solid #fff;
-  box-shadow: 0 0 6px var(--range-color);
+  border: 2px solid var(--bg-panel-solid);
+  box-shadow: 0 0 0 1px var(--range-color);
 }
 
-/* Custom Select Dropdown Arrow for Webkit/Moz */
+/* Native Select Styling */
 select {
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    background-color: rgba(0,0,0,0.3); /* Ensure consistent background */
+  color-scheme: inherit;
 }
 
-/* Animations for OptimizationLayer */
-@keyframes spin { 
-    0% { transform: rotate(0deg); } 
-    100% { transform: rotate(360deg); } 
+select option {
+  background-color: var(--bg-panel-solid);
+  color: var(--text-primary);
 }
 
-@keyframes pulse-text { 
-    0%, 100% { opacity: 1; } 
-    50% { opacity: 0.7; } 
+/* Unified Non-Colliding Animations */
+@keyframes meshrf-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-@keyframes fadeIn { 
-    from { opacity: 0; transform: translate(-50%, -40%); } 
-    to { opacity: 1; transform: translate(-50%, -50%); } 
+@keyframes meshrf-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
-@keyframes fadeOnly {
-    from { opacity: 0; }
-    to { opacity: 1; }
+@keyframes meshrf-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes meshrf-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }

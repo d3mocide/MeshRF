@@ -1,106 +1,97 @@
 import React from 'react';
 
 function SitesTab({ results, units, onCenter }) {
-    return (
-        <div style={{ overflowY: 'auto', flexGrow: 1, paddingRight: '4px' }}>
-            {results.map((res, index) => {
-                const connScore = res.connectivity_score ?? 0;
-                const connMax = results.length - 1;
-                const connColor = connMax === 0 ? '#888'
-                    : connScore === connMax ? '#00f2ff'
-                    : connScore > 0 ? '#ffd700'
-                    : '#ff4444';
+  return (
+    <div className="overflow-y-auto flex-1 pr-1 space-y-2">
+      {results.map((res, index) => {
+        const connScore = res.connectivity_score ?? 0;
+        const connMax = results.length - 1;
+        const connClass =
+          connMax === 0
+            ? 'text-ink-muted'
+            : connScore === connMax
+              ? 'text-good'
+              : connScore > 0
+                ? 'text-warn'
+                : 'text-bad';
 
-                const uniquePct = res.unique_coverage_pct ?? 100;
-                const uniqueColor = uniquePct >= 70 ? '#00f2ff'
-                    : uniquePct >= 30 ? '#ffd700'
-                    : '#ff4444';
+        const uniquePct = res.unique_coverage_pct ?? 100;
+        const uniqueClass =
+          uniquePct >= 70 ? 'text-accent' : uniquePct >= 30 ? 'text-warn' : 'text-bad';
 
-                return (
-                    <div
-                        key={index}
-                        style={{
-                            background: 'rgba(255,255,255,0.03)',
-                            border: '1px solid rgba(255,255,255,0.05)',
-                            borderRadius: '8px',
-                            padding: '12px',
-                            marginBottom: '10px',
-                            cursor: 'pointer',
-                            transition: 'all 0.2s ease'
-                        }}
-                        onClick={() => onCenter(res)}
-                        onMouseOver={e => {
-                            e.currentTarget.style.background = 'rgba(0,242,255,0.08)';
-                            e.currentTarget.style.borderColor = 'rgba(0,242,255,0.2)';
-                        }}
-                        onMouseOut={e => {
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.03)';
-                            e.currentTarget.style.borderColor = 'rgba(255,255,255,0.05)';
-                        }}
-                    >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                            <span style={{ fontWeight: 'bold', color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                {res.color && (
-                                    <span
-                                        title="Coverage color on map"
-                                        style={{
-                                            display: 'inline-block',
-                                            width: '10px',
-                                            height: '10px',
-                                            borderRadius: '50%',
-                                            backgroundColor: res.color,
-                                            boxShadow: `0 0 6px ${res.color}`,
-                                            flexShrink: 0
-                                        }}
-                                    />
-                                )}
-                                {res.name || `Site ${index + 1}`}
-                            </span>
-                            <span style={{ color: '#00f2ff', fontSize: '0.75em', fontFamily: 'monospace' }}>
-                                {res.lat.toFixed(4)}, {res.lon.toFixed(4)}
-                            </span>
-                        </div>
+        return (
+          <button
+            key={index}
+            type="button"
+            onClick={() => onCenter(res)}
+            className="w-full text-left p-3 rounded-[8px] bg-surface/60 border border-border hover:bg-surface hover:border-border-strong transition-colors cursor-pointer space-y-2"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-xs text-ink flex items-center gap-2 truncate">
+                {res.color && (
+                  <span
+                    title="Coverage color on map"
+                    style={{ backgroundColor: res.color }}
+                    className="inline-block w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-white/20"
+                  />
+                )}
+                <span className="truncate">{res.name || `Site ${index + 1}`}</span>
+              </span>
+              <span className="text-[11px] font-mono text-ink-muted tabular-nums shrink-0 select-text">
+                {res.lat.toFixed(4)}, {res.lon.toFixed(4)}
+              </span>
+            </div>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                            <div>
-                                <div style={{ fontSize: '0.65em', color: '#888', textTransform: 'uppercase' }}>Elevation</div>
-                                <div style={{ color: '#00f2ff', fontWeight: 'bold', fontSize: '1.0em' }}>
-                                    {units === 'imperial'
-                                        ? `${(res.elevation * 3.28084).toFixed(1)} ft`
-                                        : `${res.elevation} m`}
-                                </div>
-                            </div>
-                            <div>
-                                <div style={{ fontSize: '0.65em', color: '#888', textTransform: 'uppercase' }}>Coverage Area</div>
-                                <div style={{ color: '#00f2ff', fontWeight: 'bold', fontSize: '1.0em' }}>
-                                    {units === 'imperial'
-                                        ? `${(res.coverage_area_km2 * 0.386102).toFixed(2)} mi²`
-                                        : `${res.coverage_area_km2} km²`}
-                                </div>
-                            </div>
-                            <div>
-                                <div style={{ fontSize: '0.65em', color: '#888', textTransform: 'uppercase' }}>Unique Coverage</div>
-                                <div style={{ color: uniqueColor, fontWeight: 'bold', fontSize: '1.0em' }}>
-                                    {uniquePct.toFixed(0)}%
-                                    <span style={{ fontSize: '0.75em', color: '#666', marginLeft: '4px' }}>
-                                        ({units === 'imperial'
-                                            ? `${((res.marginal_coverage_km2 || 0) * 0.386102).toFixed(2)} mi²`
-                                            : `${(res.marginal_coverage_km2 || 0).toFixed(2)} km²`})
-                                    </span>
-                                </div>
-                            </div>
-                            <div>
-                                <div style={{ fontSize: '0.65em', color: '#888', textTransform: 'uppercase' }}>Links</div>
-                                <div style={{ color: connColor, fontWeight: 'bold', fontSize: '1.0em' }}>
-                                    {connScore}/{connMax} nodes
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                );
-            })}
-        </div>
-    );
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Elevation
+                </div>
+                <div className="text-xs font-mono font-semibold text-ink tabular-nums">
+                  {units === 'imperial'
+                    ? `${(res.elevation * 3.28084).toFixed(1)} ft`
+                    : `${res.elevation} m`}
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Coverage
+                </div>
+                <div className="text-xs font-mono font-semibold text-accent tabular-nums">
+                  {units === 'imperial'
+                    ? `${(res.coverage_area_km2 * 0.386102).toFixed(2)} mi²`
+                    : `${res.coverage_area_km2} km²`}
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Unique
+                </div>
+                <div className={['text-xs font-mono font-semibold tabular-nums', uniqueClass].join(' ')}>
+                  {uniquePct.toFixed(0)}%{' '}
+                  <span className="text-[10px] text-ink-muted font-normal">
+                    (
+                    {units === 'imperial'
+                      ? `${((res.marginal_coverage_km2 || 0) * 0.386102).toFixed(2)} mi²`
+                      : `${(res.marginal_coverage_km2 || 0).toFixed(2)} km²`}
+                    )
+                  </span>
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Links
+                </div>
+                <div className={['text-xs font-mono font-semibold tabular-nums', connClass].join(' ')}>
+                  {connScore}/{connMax} nodes
+                </div>
+              </div>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 export default SitesTab;

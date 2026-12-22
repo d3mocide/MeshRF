@@ -1,93 +1,70 @@
 import React from 'react';
 import PropTypes from 'prop-types';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { Badge } from '../../ui';
 
-const LinkStatusIndicator = ({ isMobile, isMinimized, setIsMinimized, statusColor, statusText, margin }) => {
-    return (
-        <>
-            {/* Mobile Grab Handle & Clickable Header Area */}
-            {isMobile && (
-                <div
-                    onClickCapture={() => setIsMinimized(!isMinimized)}
-                    style={{
-                        padding: '12px 0 8px 0',
-                        cursor: 'pointer',
-                        width: '100%',
-                        flexShrink: 0,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        gap: '8px'
-                    }}
-                    title={isMinimized ? "Expand" : "Minimize"}
-                >
-                    <div style={{
-                        width: '36px',
-                        height: '4px',
-                        background: 'rgba(255, 255, 255, 0.2)',
-                        borderRadius: '2px',
-                    }} />
-
-                    {isMinimized && (
-                        <div style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '12px',
-                            animation: 'fadeIn 0.3s ease-out'
-                        }}>
-                             <span style={{ fontSize: '0.85em', fontWeight: 700, color: statusColor }}>
-                                {statusText}
-                            </span>
-                            <span style={{ fontSize: '0.85em', color: '#888' }}>|</span>
-                            <span style={{ fontSize: '0.9em', fontWeight: 600 }}>
-                                {margin} dB Margin
-                            </span>
-                        </div>
-                    )}
-                </div>
-            )}
-
-            {/* Header - Also clickable on mobile to toggle */}
-            <div
-                onClickCapture={isMobile ? () => setIsMinimized(!isMinimized) : undefined}
-                style={{
-                    display: isMinimized && isMobile ? 'none' : 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: '12px',
-                    cursor: isMobile ? 'pointer' : 'default',
-                    flexShrink: 0
-                }}
-            >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <h3 style={{ margin: 0, fontSize: '1.2em', fontWeight: 600, color: '#00f2ff' }}>Link Analysis</h3>
-                    {isMobile && (
-                        <span style={{ fontSize: '0.8em', color: '#666', transform: isMinimized ? 'rotate(0deg)' : 'rotate(180deg)', transition: 'transform 0.3s' }}>
-                            ▼
-                        </span>
-                    )}
-                </div>
-                <span style={{
-                    fontSize: '0.8em',
-                    fontWeight: 800,
-                    color: '#000',
-                    background: statusColor,
-                    padding: '2px 8px',
-                    borderRadius: '4px'
-                }}>
-                    {statusText}
-                </span>
+const LinkStatusIndicator = ({
+  isMobile,
+  isMinimized,
+  setIsMinimized,
+  statusTone,
+  statusText,
+  margin,
+}) => {
+  return (
+    <div className="shrink-0">
+      {/* Mobile Bottom Sheet Grab Handle */}
+      {isMobile && (
+        <button
+          type="button"
+          onClick={() => setIsMinimized(!isMinimized)}
+          aria-label={isMinimized ? 'Expand Link Analysis' : 'Minimize Link Analysis'}
+          className="w-full flex flex-col items-center gap-2 pb-2 pt-0.5 cursor-pointer"
+        >
+          <div className="w-9 h-1 rounded-full bg-border-strong/50" />
+          {isMinimized && (
+            <div className="flex items-center gap-2.5">
+              <Badge tone={statusTone}>{statusText}</Badge>
+              <span className="text-xs font-mono font-semibold text-ink tabular-nums">
+                {margin >= 0 ? `+${margin}` : margin} dB margin
+              </span>
             </div>
-        </>
-    );
+          )}
+        </button>
+      )}
+
+      {/* Header Row */}
+      {(!isMinimized || !isMobile) && (
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <h3 className="m-0 text-sm font-semibold text-ink tracking-tight truncate">
+              Link Analysis
+            </h3>
+            {isMobile && (
+              <button
+                type="button"
+                onClick={() => setIsMinimized(!isMinimized)}
+                aria-label="Toggle panel"
+                className="text-ink-muted hover:text-ink p-0.5 cursor-pointer"
+              >
+                {isMinimized ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+              </button>
+            )}
+          </div>
+          <Badge tone={statusTone}>{statusText}</Badge>
+        </div>
+      )}
+    </div>
+  );
 };
 
 LinkStatusIndicator.propTypes = {
-    isMobile: PropTypes.bool.isRequired,
-    isMinimized: PropTypes.bool.isRequired,
-    setIsMinimized: PropTypes.func.isRequired,
-    statusColor: PropTypes.string.isRequired,
-    statusText: PropTypes.string.isRequired,
-    margin: PropTypes.number.isRequired
+  isMobile: PropTypes.bool.isRequired,
+  isMinimized: PropTypes.bool.isRequired,
+  setIsMinimized: PropTypes.func.isRequired,
+  statusTone: PropTypes.oneOf(['good', 'warn', 'bad', 'neutral', 'accent']).isRequired,
+  statusText: PropTypes.string.isRequired,
+  margin: PropTypes.number.isRequired,
 };
 
 export default LinkStatusIndicator;

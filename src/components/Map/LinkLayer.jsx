@@ -13,7 +13,7 @@ import * as turf from '@turf/turf';
 import LinkPolyline from './UI/LinkPolyline';
 import { getLinkStyle } from '../../utils/linkStyleHelpers';
 
-const LinkLayer = ({ nodes, setNodes, linkStats, setLinkStats, active = true, locked = false, propagationSettings, onManualClick }) => {
+const LinkLayer = ({ nodes, setNodes, linkStats, setLinkStats, active = true, locked = false, propagationSettings, onManualClick, hoverPoint = null }) => {
     const {
         freq, sf, bw,
         kFactor, clutterHeight, recalcTimestamp,
@@ -365,6 +365,19 @@ const LinkLayer = ({ nodes, setNodes, linkStats, setLinkStats, active = true, lo
                 fresnelPolygon={fresnelPolygon}
                 isObstructed={linkStats.isObstructed}
             />
+
+            {hoverPoint && Number.isFinite(hoverPoint.lat) && Number.isFinite(hoverPoint.lng) && (
+                <Marker
+                    position={[hoverPoint.lat, hoverPoint.lng]}
+                    interactive={false}
+                    icon={L.divIcon({
+                        className: 'profile-hover-marker',
+                        html: '<div style="width:12px;height:12px;border-radius:50%;background:#facc15;border:2px solid #09090b;box-shadow:0 0 0 2px rgba(250,204,21,0.45);"></div>',
+                        iconSize: [12, 12],
+                        iconAnchor: [6, 6],
+                    })}
+                />
+            )}
         </>
     );
 };
@@ -381,6 +394,10 @@ LinkLayer.propTypes = {
     active: PropTypes.bool,
     locked: PropTypes.bool,
     onManualClick: PropTypes.func,
+    hoverPoint: PropTypes.shape({
+        lat: PropTypes.number,
+        lng: PropTypes.number,
+    }),
     propagationSettings: PropTypes.shape({
         model: PropTypes.string,
         environment: PropTypes.string
