@@ -4,11 +4,15 @@
 #include <vector>
 
 // Helper to convert float profile subset to ITM double pfl format
-// pfl[0] = num_points
-// pfl[1] = step_size
-// pfl[2..] = elevations
+// (NTIA ITM README, "pfl"):
+// pfl[0] = number of elevation points - 1 (i.e. intervals)
+// pfl[1] = step_size (m)
+// pfl[2..count+1] = elevations
+// pfl[0] used to be `count`, so ITM read one elevation past the profile (a
+// zero from the buffer, or past its end on the last point) and saw a path
+// one step too long. Checked against NTIA's p2p.csv in itmReference.test.js.
 void prepare_itm_pfl(double* pfl_buffer, float* input_profile, int count, double step_size) {
-    pfl_buffer[0] = (double)count;
+    pfl_buffer[0] = (double)(count - 1);
     pfl_buffer[1] = step_size;
     for (int i = 0; i < count; i++) {
         pfl_buffer[i + 2] = (double)input_profile[i];
