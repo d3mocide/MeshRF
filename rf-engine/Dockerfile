@@ -11,7 +11,7 @@
 # bumps (see .github/dependabot.yml).
 
 # --- NTIA ITM as a shared library (same sources as the WASM engine) ---
-FROM python:3.13-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS itm
+FROM python:3.13-slim-trixie@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f AS itm
 RUN apt-get update && \
     apt-get install -y --no-install-recommends g++ && \
     rm -rf /var/lib/apt/lists/*
@@ -23,7 +23,7 @@ COPY scripts/build-itm-native.sh scripts/
 RUN scripts/build-itm-native.sh /opt/meshrf/libitm.so
 
 # --- runtime ---
-FROM python:3.13-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+FROM python:3.13-slim-trixie@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
